@@ -3,10 +3,28 @@
 #define TILE_WALL   1
 #define TILE_EVENT  2
 
-#define MAP_FIRST_TOWN "map_data/サイショームラ_1.txt"
-#define MAP_SECOND_TOWN "map_data/セカンドラ.txt"
-#define MAP_THIRD_TOWN "map_data/サードリィ.txt"
-#define MAP_FIRST_TO_SECOND "map_data/サイショームラからセカンドラ.txt"
+#ifndef MAP_FIRST_TOWN
+#define MAP_FIRST_TOWN "map/サイショームラ_1.txt"
+#define MAP_SECOND_TOWN "map/セカンドラ.txt"
+#define MAP_THIRD_TOWN "map/サードリィ.txt"
+#define MAP_FIRST_TO_SECOND "map/サイショームラからセカンドラ.txt"
+#endif
+
+static int is_same_map_name(const char* a, const char* b) {
+    const char* p_a = a;
+    const char* p_b = b;
+
+    if (a == NULL || b == NULL) return 0;
+    if (strcmp(a, b) == 0) return 1;
+
+    if (strncmp(p_a, "map/", 4) == 0 || strncmp(p_a, "map\\", 4) == 0) p_a += 4;
+    else if (strncmp(p_a, "map_data/", 9) == 0 || strncmp(p_a, "map_data\\", 9) == 0) p_a += 9;
+
+    if (strncmp(p_b, "map/", 4) == 0 || strncmp(p_b, "map\\", 4) == 0) p_b += 4;
+    else if (strncmp(p_b, "map_data/", 9) == 0 || strncmp(p_b, "map_data\\", 9) == 0) p_b += 9;
+
+    return strcmp(p_a, p_b) == 0;
+}
 
 #define MAX_EVENT_DESCS 32
 #define MAX_DESC_LEN    128
@@ -374,7 +392,7 @@ static int handle_event_point(char symbol, const char* map_name) {
     char user_select;
     cls();
     switch (symbol) {
-        case 'B':
+	case 'B': // お母さんと出会うイベント
             echof("お母さんと出会った！\n");
                 do {
                     printf("バトルの練習をしておく？ y/n：");
@@ -387,43 +405,43 @@ static int handle_event_point(char symbol, const char* map_name) {
             echof("頑張ってらっしゃい");
             break;
 
-        case 'H':
-            if (strcmp(map_name, MAP_FIRST_TO_SECOND) == 0) {
+        case 'H': // フィールドでのモブ
+            if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
                 echof("人がたっている...\n内容は未定だ！\n");
                 cls();
             }
             break;
 
-        case 'I':
+		case 'I': // アイテムショップ
             echof("アイテムショップへ入った！\n");
-            if (strcmp(map_name, MAP_FIRST_TOWN) == 0) {
+            if (is_same_map_name(map_name, MAP_FIRST_TOWN)) {
                 item_shop(1, 2, 3, -1);
             }
             break;
 
-        case 'J':
-            if (strcmp(map_name, MAP_FIRST_TO_SECOND) == 0) {
+        case 'J': //フィールドクエスト
+            if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
                 echof("人がたっている...\n内容は未定だ！\n");
                 cls();
             }
             break;
 
-        case 'K':
-            if (strcmp(map_name, MAP_FIRST_TO_SECOND) == 0) {
+        case 'K': //フィールドクエスト
+            if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
                 echof("人がたっている...\n内容は未定だ！\n");
                 cls();
             }
             break;
 
-        case 'L':
-            if (strcmp(map_name, MAP_FIRST_TO_SECOND) == 0) {
+        case 'L': //フィールドクエスト
+            if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
                 echof("人がたっている...\n内容は未定だ！\n");
                 cls();
             }
             break;
 
-        case 'N':
-            if (strcmp(map_name, MAP_FIRST_TO_SECOND) == 0) {
+		case 'N': //フィールドで次の町へ行くイベント
+            if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
                 if (story_progress[0] == 0) {
                     echof("誰かが仁王立ちで立っている。");
                     echof("誰かが話しかけてきた。");
@@ -455,27 +473,27 @@ static int handle_event_point(char symbol, const char* map_name) {
             }
             break;
 
-        case 'Q':
-            if (strcmp(map_name, MAP_FIRST_TOWN) == 0) {
+		case 'Q': //町で外に出るイベント
+            if (is_same_map_name(map_name, MAP_FIRST_TOWN)) {
                 echof("町の外へ出た！\n");
                 start_map_mode(MAP_FIRST_TO_SECOND, 0, 1, 13, 7, 1, -1, 0.10);
                 return 0;
             }
             break;
 
-        case 'T':
-            if (strcmp(map_name, MAP_FIRST_TO_SECOND) == 0) {
+        case 'T': // フィールドの看板
+            if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
                 echof("看板がある...\n内容は未定\n");
                 cls();
             }
             break;
 
-        case 'V':
-            if (strcmp(map_name, MAP_FIRST_TO_SECOND) == 0) {
+        case 'V': //フィールドで前の町に行く
+            if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
                 echof("サイショームラへ入った！\n");
                 start_map_mode(MAP_FIRST_TOWN, 1, 0);
                 return 0;
-            }else if(strcmp(map_name, MAP_SECOND_TOWN) == 0) {
+            }else if(is_same_map_name(map_name, MAP_SECOND_TOWN)) {
                 cls();
                 echof("セカンドラをでた！\n");
                 start_map_mode(MAP_FIRST_TO_SECOND, 0, 0);
@@ -483,22 +501,22 @@ static int handle_event_point(char symbol, const char* map_name) {
             }
             break;
 
-        case 'W':
+		case 'W': // 武器屋
             echof("武器屋へ入った！\n");
-            if (strcmp(map_name, MAP_FIRST_TOWN) == 0){
+            if (is_same_map_name(map_name, MAP_FIRST_TOWN)){
                 weapon_shop(1, 2, 3, -1);
             }
             break;
 
-        case 'Y':
+		case 'Y': // よろず屋
             echof("よろず屋へ入った！\n");
-            if (strcmp(map_name, MAP_FIRST_TOWN) == 0) {
+            if (is_same_map_name(map_name, MAP_FIRST_TOWN)) {
                 all_shop(1, 2, 3, -1, 1, 2, 3, -1);
             }
             break;
 
 
-        default:
+		default: //未設定イベント
             echof("【%c】何も起こらなかった...\n", symbol);
             break;
     }

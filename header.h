@@ -42,6 +42,11 @@
     #pragma comment(lib, "winmm.lib")
 #endif
 
+#define MAP_FIRST_TOWN "map/サイショームラ_1.txt"
+#define MAP_SECOND_TOWN "map/セカンドラ.txt"
+#define MAP_THIRD_TOWN "map/サードリィ.txt"
+#define MAP_FIRST_TO_SECOND "map/サイショームラからセカンドラ.txt"
+
 
 /* 引数: path = ファイルパス、mode = fopenのモード
  * WindowsではCP932、Linux/macOSではUTF-8でファイルを開く。 
@@ -82,6 +87,25 @@ static FILE* project_fopen(const char* path, const char* mode) {
         snprintf(resolved_path, sizeof(resolved_path), "csv/%s", path);
         open_path = resolved_path;
     }
+    else if (path_len >= 4 && strcmp(path + path_len - 4, ".mp3") == 0 &&
+             strncmp(path, "audio/", 6) != 0 && strncmp(path, "audio\\", 6) != 0) {
+        snprintf(resolved_path, sizeof(resolved_path), "audio/%s", path);
+        open_path = resolved_path;
+    }
+    else if (path_len >= 4 && strcmp(path + path_len - 4, ".txt") == 0) {
+        if (strncmp(path, "map_data/", 9) == 0) {
+            snprintf(resolved_path, sizeof(resolved_path), "map/%s", path + 9);
+            open_path = resolved_path;
+        }
+        else if (strncmp(path, "map_data\\", 9) == 0) {
+            snprintf(resolved_path, sizeof(resolved_path), "map/%s", path + 9);
+            open_path = resolved_path;
+        }
+        else if (strncmp(path, "map/", 4) != 0 && strncmp(path, "map\\", 4) != 0) {
+            snprintf(resolved_path, sizeof(resolved_path), "map/%s", path);
+            open_path = resolved_path;
+        }
+    }
 
     #if defined(__unix__) || defined(__APPLE__)
         iconv_t converter = iconv_open("UTF-8", "CP932");
@@ -109,10 +133,16 @@ static FILE* project_fopen(const char* path, const char* mode) {
         *output = '\0';
         iconv_close(converter);
         FILE* fp = fopen(utf8_path, mode);
+        if (fp == NULL && open_path != path) {
+            fp = fopen(path, mode);
+        }
         if (fp == NULL) report_file_open_error(open_path);
         return fp;
     #else
         fp = fopen(open_path, mode);
+        if (fp == NULL && open_path != path) {
+            fp = fopen(path, mode);
+        }
         if (fp == NULL) report_file_open_error(open_path);
         return fp;
     #endif
@@ -210,6 +240,9 @@ extern int player_max_hp;        // プレイヤーの最大HP。
 extern int player_rest_hp;   // プレイヤーの残りHP。
 extern int player_max_mp;
 extern int player_mp;
+extern int automatic_test_mode;
+int seek_level(void);
+int seek_level(void);
 
 
 /* 関数宣言 */

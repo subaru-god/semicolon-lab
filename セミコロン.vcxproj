@@ -157,17 +157,6 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
     </ClInclude>
   </ItemGroup>
-  <ItemGroup>
-    <Media Include="battle.mp3" />
-    <Media Include="set_up.mp3" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="アイテム.csv" />
-    <None Include="属性対応.csv" />
-    <None Include="技一覧.csv" />
-    <None Include="敵.csv" />
-    <None Include="武器.csv" />
-  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

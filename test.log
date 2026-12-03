@@ -1,0 +1,36 @@
+Automatic test log
+Timestamp: 2026-11-23 10:51:37
+--------------------
+[INFO] automatic test session started (mode_count=1)
+[INFO] battle: checking enemy ID 20
+[PASS] battle: enemy ID 20, HP=40, MP=100, EXP=50, element=8
+[INFO] level: initial level=1, EXP=0, test EXP=100
+[PASS] level: EXP 100 resulted in level 3, attack=5, HP=100, MP=50
+[INFO] csv: checking enemy
+[PASS] csv: enemy, header valid, data rows=34
+[INFO] csv: checking element
+[PASS] csv: element, header valid, data rows=13
+[INFO] csv: checking item
+[PASS] csv: item, header valid, data rows=27
+[INFO] csv: checking weapon
+[PASS] csv: weapon, header valid, data rows=26
+[INFO] csv: checking armor
+[SKIP] csv: armor is a placeholder with no data rows
+[INFO] csv: checking skill
+[PASS] csv: skill, header valid, data rows=53
+[INFO] mp3: checking audio/battle.mp3
+[PASS] mp3: audio/battle.mp3 exists and is readable, size=4752288 bytes
+[INFO] mp3: checking audio/get_item.mp3
+[PASS] mp3: audio/get_item.mp3 exists and is readable, size=15593 bytes
+[INFO] mp3: checking audio/set_up.mp3
+[PASS] mp3: audio/set_up.mp3 exists and is readable, size=4273216 bytes
+[INFO] map: checking サイショームラ_1.txt
+[PASS] map: サイショームラ_1.txt exists and is readable (13 lines)
+[INFO] map: checking セカンドラ.txt
+[PASS] map: セカンドラ.txt exists and is readable (14 lines)
+[INFO] map: checking サードリィ.txt
+[PASS] map: サードリィ.txt exists and is readable (17 lines)
+[INFO] map: checking サイショームラからセカンドラ.txt
+[PASS] map: サイショームラからセカンドラ.txt exists and is readable (19 lines)
+[INFO] test summary: requested_modes=5, failures=0
+[PASS] all requested automatic tests passed

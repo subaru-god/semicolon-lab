@@ -118,8 +118,8 @@ int story_1(void) {
     can_weapon[1] = 1;
     echof("木の棒は装備品です。装備してみましょう");
     change(0);
-    echof("お母さんのお守りを受け取りました");
     play_se("get_item.mp3");
+    echof("お母さんのお守りを受け取りました");
     echof("\nただのお守りだけどきっとあなたを守ってくれるはずよ。");
     echof("\n肌身離さず持っていなさい。");
     play_se("get_item.mp3");
@@ -130,7 +130,7 @@ int story_1(void) {
     battle(20);
     open_map:
     echof("使い方がわかったので町へ出てみてみましょう");
-    start_map_mode("サイショームラ_1.txt", 0, 0);
+    start_map_mode(MAP_FIRST_TOWN, 0, 0);
     return 0;
 }
 

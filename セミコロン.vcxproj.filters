@@ -33,15 +33,4 @@
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
   </ItemGroup>
-  <ItemGroup>
-    <Media Include="set_up.mp3" />
-    <Media Include="battle.mp3" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="敵.csv" />
-    <None Include="属性対応.csv" />
-    <None Include="技一覧.csv" />
-    <None Include="アイテム.csv" />
-    <None Include="武器.csv" />
-  </ItemGroup>
 </Project>

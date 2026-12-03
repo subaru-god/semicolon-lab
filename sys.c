@@ -14,6 +14,10 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
     PROCESS_INFORMATION process_info;
     DWORD process_state;
     int i, j = 0;
+#endif
+
+    if (automatic_test_mode) wait_for_input = 0;
+#ifdef _WIN32
 
     // 1. フォーマット文字列の組み立て
     vsprintf(text_buffer, format, args);
@@ -103,27 +107,36 @@ void echof_skip(const char* format, ...) {
 }
 
 /* BGM再生開始 (ファイル名指定) */
+static const char* resolve_audio_path(const char* filename, char* resolved, size_t resolved_size) {
+    if (filename == NULL || filename[0] == '\0') return filename;
+    if (strncmp(filename, "audio/", 6) == 0 || strncmp(filename, "audio\\", 6) == 0) return filename;
+    if (snprintf(resolved, resolved_size, "audio/%s", filename) < 0) return filename;
+    return resolved;
+}
+
 void play_bgm(const char* filename) {
 #ifdef _WIN32
     char cmd[512];
+    char resolved[512];
+    const char* audio_path = resolve_audio_path(filename, resolved, sizeof(resolved));
 
     /* 既に鳴っているBGMがあれば停止して閉じる */
     mciSendString("stop my_bgm", NULL, 0, NULL);
     mciSendString("close my_bgm", NULL, 0, NULL);
 
     /* BGMファイルを開く (alias: my_bgm として登録) */
-    sprintf(cmd, "open \"%s\" type mpegvideo alias my_bgm", filename);
+    sprintf(cmd, "open \"%s\" type mpegvideo alias my_bgm", audio_path);
     if (mciSendString(cmd, NULL, 0, NULL) != 0) {
-        log_error("AUDIO", "failed to open BGM: %s", filename);
+        log_error("AUDIO", "failed to open BGM: %s", audio_path);
     }
 
     if (mciSendString("setaudio my_bgm volume to 300", NULL, 0, NULL) != 0) {
-        log_error("AUDIO", "failed to set BGM volume: %s", filename);
+        log_error("AUDIO", "failed to set BGM volume: %s", audio_path);
     }
 
     /* ループ再生を開始 */
     if (mciSendString("play my_bgm repeat", NULL, 0, NULL) != 0) {
-        log_error("AUDIO", "failed to play BGM: %s", filename);
+        log_error("AUDIO", "failed to play BGM: %s", audio_path);
     }
 #else
     (void)filename;
@@ -155,6 +168,8 @@ void play_se(const char* filename) {
 #ifdef _WIN32
     char alias[32];
     char command[1024];
+    char resolved[512];
+    const char* audio_path = resolve_audio_path(filename, resolved, sizeof(resolved));
     char status[32];
     int channel;
     int i;
@@ -225,18 +240,18 @@ void play_se(const char* filename) {
 
     sprintf(alias, "se_%d", channel);
 
-    if (is_wav_file(filename)) {
+    if (is_wav_file(audio_path)) {
         sprintf(
             command,
             "open \"%s\" type waveaudio alias %s",
-            filename,
+            audio_path,
             alias);
     }
     else {
         sprintf(
             command,
             "open \"%s\" type mpegvideo alias %s",
-            filename,
+            audio_path,
             alias);
     }
 
