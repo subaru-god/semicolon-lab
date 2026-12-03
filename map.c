@@ -218,11 +218,11 @@ static void use_map_item(void) {
     old_hp = player_rest_hp;
     player_rest_hp += items[choice].hp_heal;
     if (player_rest_hp > player_max_hp) player_rest_hp = player_max_hp;
-    old_mp = player_mp;
-    player_mp += items[choice].mp_heal;
-    if (player_mp > player_max_mp) player_mp = player_max_mp;
+    old_mp = player_rest_mp;
+    player_rest_mp += items[choice].mp_heal;
+    if (player_rest_mp > player_max_mp) player_rest_mp = player_max_mp;
     echof("\nItem used: %s (HP:+%d / MP:+%d)\n",
-        items[choice].name, player_rest_hp - old_hp, player_mp - old_mp);
+        items[choice].name, player_rest_hp - old_hp, player_rest_mp - old_mp);
     can_item[items[choice].id]--;
     cls();
 }
@@ -457,6 +457,7 @@ static int handle_event_point(char symbol, const char* map_name) {
                         echof("c”O‚¾‚ª‰ä‚Å‚Í‚©‚È‚í‚È‚¢‚æ‚¤‚¾");
                         echof("c‚è‚Ìl“V‰¤‚ÉA‚±‚Ìg–½‚Í‘õ‚·‚Æ‚µ‚æ‚¤");
                         echof("‚³‚ç‚Î‚¾");
+						echof("•XŒ‹‚Ì‘„‹Rm‚Í‚Ç‚±‚©‚ÖÁ‚¦‚½I\n");
                         cls();
                         start_map_mode(MAP_SECOND_TOWN, 0, 0);
                         return 0;
@@ -469,6 +470,10 @@ static int handle_event_point(char symbol, const char* map_name) {
                         break;
                     }
 
+                }
+                else {
+					start_map_mode(MAP_SECOND_TOWN, 0, 0);
+					return 0;
                 }
             }
             break;
@@ -550,6 +555,7 @@ int move_player(Map* map, char key, int has_enemy, const int enemy_ids[], int en
     if (has_enemy && enemy_count > 0 && rand() % 100 < encounter_rate * 100.0) {
         cls();
         echof("ƒ‚ƒ“ƒXƒ^[‚ªŒ»‚ê‚½I\n");
+		play_bgm("battle.mp3");
         battle(enemy_ids[rand() % enemy_count]);
         cls();
     }

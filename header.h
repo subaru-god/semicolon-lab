@@ -239,7 +239,7 @@ extern int can_item[];       // 使用可能なアイテムのフラグ。
 extern int player_max_hp;        // プレイヤーの最大HP。
 extern int player_rest_hp;   // プレイヤーの残りHP。
 extern int player_max_mp;
-extern int player_mp;
+extern int player_rest_mp;   // プレイヤーの残りMP。
 extern int automatic_test_mode;
 int seek_level(void);
 int seek_level(void);
@@ -311,5 +311,9 @@ void prologue(void);
 int story_1(void);
 // デバッグメニューを実行する。
 int debug(void);
+
+int save(int is_open_map, char map_name[]);
+int load(void);
+void fputs_string(char str[], FILE* fp);
 
 #endif /* SEMICOLON_LAB_HEADER_H */

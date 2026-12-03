@@ -33,4 +33,7 @@
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
   </ItemGroup>
+  <ItemGroup>
+    <Text Include="セーブデータの形式.txt" />
+  </ItemGroup>
 </Project>

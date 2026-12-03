@@ -333,7 +333,7 @@ static void apply_buff(BuffStatus* buff, int parent_id, float rate, int turns, c
 }
 
 /* 引数: HP/MPのポインタ、敵の名前と属性、プレイヤーと敵の強化状態 */
-static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_mp, int enemy_element_id, BuffStatus* p_buff, BuffStatus* e_buff) {
+static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_rest_mp, int enemy_element_id, BuffStatus* p_buff, BuffStatus* e_buff) {
     SkillData learned_skills[100];
     WeaponEffectData wep;
     int count = 0, i, choice, damage, random_number;
@@ -361,10 +361,10 @@ static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_mp
     if (choice <= 0 || choice > count) return 0;
     choice--;
 
-    if (*player_mp < learned_skills[choice].mp_cost) {
+    if (*player_rest_mp < learned_skills[choice].mp_cost) {
         echof("\nMPが不足しています。\n"); return 0;
     }
-    *player_mp -= learned_skills[choice].mp_cost;
+    *player_rest_mp -= learned_skills[choice].mp_cost;
 
     if (learned_skills[choice].is_buff) {
         echof("\n%sの%s！\n", name, learned_skills[choice].name);
@@ -393,8 +393,8 @@ static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_mp
     return 1;
 }
 
-/* 引数: player_mp = 現在MP、max_mp = 最大MP */
-static int select_item_phase_battle(int* player_mp, int max_mp) {
+/* 引数: player_rest_mp = 現在MP、max_mp = 最大MP */
+static int select_item_phase_battle(int* player_rest_mp, int max_mp) {
     ItemData items[100];
     int count = 0, i, choice;
 
@@ -424,8 +424,8 @@ static int select_item_phase_battle(int* player_mp, int max_mp) {
         if (player_rest_hp > player_max_hp) player_rest_hp = player_max_hp;
     }
     if (items[choice].mp_heal > 0) {
-        *player_mp += items[choice].mp_heal;
-        if (*player_mp > max_mp) *player_mp = max_mp;
+        *player_rest_mp += items[choice].mp_heal;
+        if (*player_rest_mp > max_mp) *player_rest_mp = max_mp;
     }
 
     echof("\n%s を使用した！ (HP:%d / MP:%d 回復)\n", items[choice].name, items[choice].hp_heal, items[choice].mp_heal);
@@ -503,7 +503,7 @@ int battle(int e_id) {
     while (e_rest_hp > 0 && player_rest_hp > 0) {
         cls();
         printf("\n----------------------------------------\n");
-        printf("%s HP %d/%d  VS  %s HP %d/%d (MP:%d/%d)\n", enemy.name, e_rest_hp, e_hp, name, player_rest_hp, player_max_hp, player_mp, player_max_mp);
+        printf("%s HP %d/%d  VS  %s HP %d/%d (MP:%d/%d)\n", enemy.name, e_rest_hp, e_hp, name, player_rest_hp, player_max_hp, player_rest_mp, player_max_mp);
 
         if (p_buff.atk_turns > 0 || p_buff.def_turns > 0 || p_buff.mag_turns > 0) {
             printf("[自分バフ] ");
@@ -559,11 +559,11 @@ int battle(int e_id) {
             break;
 
         case '2':
-            turn_acted = select_magic_phase(&e_rest_hp, enemy.name, &player_mp, enemy.element_id, &p_buff, &e_buff);
+            turn_acted = select_magic_phase(&e_rest_hp, enemy.name, &player_rest_mp, enemy.element_id, &p_buff, &e_buff);
             break;
 
         case '3':
-            turn_acted = select_item_phase_battle(&player_mp, player_max_mp);
+            turn_acted = select_item_phase_battle(&player_rest_mp, player_max_mp);
             break;
 
         case '4':
@@ -601,7 +601,7 @@ int battle(int e_id) {
         echof("トピック：レベル上げをしてまた挑んでみよう。");
         cls();
         player_rest_hp = player_max_hp;
-		player_mp = player_max_mp;
+		player_rest_mp = player_max_mp;
         return 0;
     }
 }

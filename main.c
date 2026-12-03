@@ -21,7 +21,7 @@ int can_item[1000];
 int player_max_hp = 100;
 int player_rest_hp = 100;
 int player_max_mp = 50;
-int player_mp = 50;
+int player_rest_mp = 50;
 int story_progress[100];
 int player_level = 1;
 int player_exp = 0;
@@ -118,9 +118,9 @@ static int test_level(void)
     }
 
     printf("[PASS] level: EXP 100 resulted in level %d, attack=%d, HP=%d, MP=%d\n",
-           player_level, sum_ap, player_rest_hp, player_mp);
+           player_level, sum_ap, player_rest_hp, player_rest_mp);
     write_test_log("[PASS] level: EXP 100 resulted in level %d, attack=%d, HP=%d, MP=%d",
-                   player_level, sum_ap, player_rest_hp, player_mp);
+                   player_level, sum_ap, player_rest_hp, player_rest_mp);
     player_level = old_level;
     player_exp = old_exp;
     return 0;
@@ -371,9 +371,20 @@ int main(int argc, char* argv[])
         return 0;
     }
     configure_console_encoding();
+	echof_skip("セーブデータを読み込みますか？");
+	printf("y/n: ");
+	scanf(" %c", &user_select);
+    if (user_select == 'y'){
+        load();
+        start_map_mode(MAP_FIRST_TOWN, 0, 0);
+    }
+    else {
+        set_up();
+        prologue();
+
+
+    }
     time(NULL);
-    set_up();
-    prologue();
     story_1();
     if (debug_mode == 1) {
         debug();
