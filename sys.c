@@ -1,5 +1,19 @@
 #include "header.h"
 
+#ifdef _WIN32
+#include <direct.h>
+#include <io.h>
+#define SAVE_DIRECTORY_SEPARATOR "\\"
+#define create_save_directory(path) _mkdir(path)
+#else
+#include <dirent.h>
+#include <sys/stat.h>
+#define SAVE_DIRECTORY_SEPARATOR "/"
+#define create_save_directory(path) mkdir(path, 0777)
+#endif
+
+#define SAVE_ARRAY_SIZE 1000
+
 // 合成音声を流す関数 (getchar()がある)
 #ifdef _WIN32
 static HANDLE echof_process = NULL;
@@ -367,7 +381,7 @@ int seek_level(void) {
 
 		echof("攻撃力が %d に上がった！\n", ap);
 
-        player_mp = player_max_mp;
+            player_rest_mp = player_max_mp;
         player_rest_hp = player_max_hp;
         echof("HPとMPが全回復しました。\n");
 
@@ -378,3 +392,269 @@ int seek_level(void) {
 }
 
 // atk^2 / (atk + def) の計算
+int calc_atk_def(int atk, int def) {
+    return atk * atk / (atk + def);
+}
+
+static int write_int_array(FILE* fp, const int values[], size_t count) {
+    size_t i;
+    for (i = 0; i < count; i++) {
+        if (fprintf(fp, "%d%c", values[i], i + 1 == count ? '\n' : ' ') < 0) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static int read_int_array(FILE* fp, int values[], size_t count) {
+    char first_value[16];
+    char extra_character;
+    int first_integer;
+    size_t i;
+
+    if (count == 0) {
+        return 0;
+    }
+    if (fscanf(fp, "%15s", first_value) != 1) {
+        return -1;
+    }
+    if (strcmp(first_value, "ALL") == 0) {
+        for (i = 0; i < count; i++) {
+            values[i] = 1;
+        }
+        return 0;
+    }
+    if (sscanf(first_value, "%d%c", &first_integer, &extra_character) != 1) {
+        return -1;
+    }
+    values[0] = first_integer;
+    for (i = 1; i < count; i++) {
+        if (fscanf(fp, "%d", &values[i]) != 1) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+int save(int is_open_map, char map_name[]) {
+	char str[100];
+    char path[256];
+    int path_length;
+    time_t timestamp = time(NULL);
+    struct tm* local_time = localtime(&timestamp);
+    FILE* fp;
+    if (local_time == NULL || strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S.log", local_time) == 0) {
+        return -1;
+    }
+    if (create_save_directory("save_data") != 0 && errno != EEXIST) {
+        return -1;
+    }
+    path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, str);
+    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+        return -1;
+    }
+    fp = fopen(path, "w");
+	if (fp == NULL) {
+		return -1;
+	}
+
+	// 保存処理
+    fputs_string(name, fp);
+	fputs_string(call_name, fp);
+    fprintf(fp, "%d\n", level_of_story);
+    fprintf(fp, "%d\n", player_exp);
+    fprintf(fp, "%d\n", player_level);
+    fprintf(fp, "%d\n", money);
+    fprintf(fp, "%d\n", player_max_hp);
+    fprintf(fp, "%d\n", player_rest_hp);
+    fprintf(fp, "%d\n", player_max_mp);
+    fprintf(fp, "%d\n", player_rest_mp);
+    fprintf(fp, "%d\n", ap);
+    fprintf(fp, "%d\n", sum_ap);
+    fprintf(fp, "%d\n", m_ap);
+    fprintf(fp, "%d\n", m_sum_ap);
+    fprintf(fp, "%d\n", current_weapon_id);
+    if (write_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 ||
+        write_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 ||
+        write_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
+        fclose(fp);
+        return -1;
+    }
+    fprintf(fp, "%d\n", story_progress[0]);
+
+    if (is_open_map == 1) {
+        fprintf(fp, "%d\n", is_open_map);
+        fputs_string(map_name, fp);
+    }
+    else {
+        fprintf(fp, "0\n");
+    }
+
+
+	fclose(fp);
+	return 0;
+}
+
+static int append_save_filename(char*** filenames, size_t* count, size_t* capacity, const char* filename) {
+    char** resized_filenames;
+    char* filename_copy;
+    size_t filename_length = strlen(filename) + 1;
+
+    if (*count == *capacity) {
+        size_t new_capacity = *capacity == 0 ? 16 : *capacity * 2;
+        resized_filenames = (char**)realloc(*filenames, new_capacity * sizeof(**filenames));
+        if (resized_filenames == NULL) {
+            return -1;
+        }
+        *filenames = resized_filenames;
+        *capacity = new_capacity;
+    }
+
+    filename_copy = (char*)malloc(filename_length);
+    if (filename_copy == NULL) {
+        return -1;
+    }
+    memcpy(filename_copy, filename, filename_length);
+    (*filenames)[(*count)++] = filename_copy;
+    return 0;
+}
+
+static int collect_save_filenames(char*** filenames, size_t* count) {
+    size_t capacity = 0;
+    *filenames = NULL;
+    *count = 0;
+
+#ifdef _WIN32
+    {
+        WIN32_FIND_DATAA find_data;
+        HANDLE search_handle;
+        char search_path[256];
+        int path_length = snprintf(search_path, sizeof(search_path), "save_data%s*.log", SAVE_DIRECTORY_SEPARATOR);
+
+        if (path_length < 0 || (size_t)path_length >= sizeof(search_path)) {
+            return -1;
+        }
+        search_handle = FindFirstFileA(search_path, &find_data);
+        if (search_handle == INVALID_HANDLE_VALUE) {
+            return GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND ? 0 : -1;
+        }
+        do {
+            if ((find_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
+                append_save_filename(filenames, count, &capacity, find_data.cFileName) != 0) {
+                FindClose(search_handle);
+                return -1;
+            }
+        } while (FindNextFileA(search_handle, &find_data));
+        FindClose(search_handle);
+    }
+#else
+    {
+        DIR* directory = opendir("save_data");
+        struct dirent* entry;
+
+        if (directory == NULL) {
+            return errno == ENOENT ? 0 : -1;
+        }
+        while ((entry = readdir(directory)) != NULL) {
+            size_t name_length = strlen(entry->d_name);
+            if (name_length >= 4 && strcmp(entry->d_name + name_length - 4, ".log") == 0 &&
+                append_save_filename(filenames, count, &capacity, entry->d_name) != 0) {
+                closedir(directory);
+                return -1;
+            }
+        }
+        closedir(directory);
+    }
+#endif
+    return 0;
+}
+
+static void free_save_filenames(char** filenames, size_t count) {
+    size_t i;
+    for (i = 0; i < count; i++) {
+        free(filenames[i]);
+    }
+    free(filenames);
+}
+
+int load(void) {
+    char** filenames;
+    char path[256];
+    int path_length;
+    size_t file_count;
+    size_t i;
+    unsigned int selection;
+    FILE* fp;
+    int is_open_map;
+	char map_name[100];
+	char map_point[100];
+
+    if (collect_save_filenames(&filenames, &file_count) != 0) {
+        log_error("SAVE", "failed to list save files");
+        free_save_filenames(filenames, file_count);
+        return -1;
+    }
+    if (file_count == 0) {
+        echof_skip("セーブファイルがありません。\n");
+        free_save_filenames(filenames, file_count);
+        return -1;
+    }
+
+    echof_skip("読み込むセーブファイルを選択してください:\n");
+    for (i = 0; i < file_count; i++) {
+        echof_skip("%zu: %s\n", i + 1, filenames[i]);
+    }
+    echof_skip("番号を入力してください: ");
+    if (scanf("%u", &selection) != 1 || selection == 0 || selection > file_count) {
+        free_save_filenames(filenames, file_count);
+        return -1;
+    }
+
+    path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, filenames[selection - 1]);
+    free_save_filenames(filenames, file_count);
+    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+        return -1;
+    }
+    fp = fopen(path, "r");
+    if (fp == NULL) {
+        return -1;
+    }
+    // 読み込み処理
+    fgets(name, sizeof(name), fp);
+    name[strcspn(name, "\r\n")] = '\0';
+    fgets(call_name, sizeof(call_name), fp);
+    call_name[strcspn(call_name, "\r\n")] = '\0';
+    fscanf(fp, "%d", &level_of_story);
+    fscanf(fp, "%d", &player_exp);
+    fscanf(fp, "%d", &player_level);
+    fscanf(fp, "%d", &money);
+    fscanf(fp, "%d", &player_max_hp);
+    fscanf(fp, "%d", &player_rest_hp);
+    fscanf(fp, "%d", &player_max_mp);
+    fscanf(fp, "%d", &player_rest_mp);
+    fscanf(fp, "%d", &ap);
+    fscanf(fp, "%d", &sum_ap);
+    fscanf(fp, "%d", &m_ap);
+    fscanf(fp, "%d", &m_sum_ap);
+    fscanf(fp, "%d", &current_weapon_id);
+    if (read_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 ||
+        read_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 ||
+        read_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
+        fclose(fp);
+        return -1;
+    }
+    fscanf(fp, "%d", &story_progress[0]);
+
+    if ( fscanf(fp, "%d", &is_open_map) == 1 ){
+        fscanf(fp, "%s", &map_name);
+		fscanf(fp, "%d", &map_point);
+    }
+    
+    fclose(fp);
+    return 0;
+}
+
+void fputs_string(char str[],FILE* fp) {
+	fputs(str, fp);
+	fputc('\n', fp);
+}

@@ -1,0 +1,25 @@
+name                   // プレイヤーの名前
+call_name              // プレイヤーの呼び名
+level_of_story         // 物語の難易度
+player_exp             // プレイヤーの経験値
+player_level           // プレイヤーのレベル
+money                  // 所持金
+player_max_hp          // プレイヤーの最大HP
+player_rest_hp         // プレイヤーの現在HP
+player_max_mp          // プレイヤーの最大MP
+player_rest_mp         // プレイヤーの現在MP
+ap                     // アタックポイント
+sum_ap                 // 総アタックポイント
+m_ap                   // 現在のマップでのアタックポイント
+m_sum_ap               // 現在のマップでの総アタックポイント
+current_weapon_id      // 現在装備している武器のID
+can_magics             // 1000個の整数を空白区切りで保存（IDごとの習得フラグ）
+can_weapon             // 1000個の整数を空白区切りで保存（IDごとの所持フラグ）
+can_item               // 1000個の整数を空白区切りで保存（IDごとの所持数）
+story_progress         // 物語の進行度
+is_open_map( 1 or 0 )  // セーブ時にマップを開いていたか
+1...map_name           // 現在のマップの名前
+1...map_point          // 現在のマップの座標
+
+配列は各項目を1行に保存し、読み込み時に1000個の整数として復元する。
+テストデータでは配列の行に `ALL` と書くと、1000個すべてを1として読み込む。
