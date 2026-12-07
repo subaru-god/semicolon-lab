@@ -379,9 +379,11 @@ int seek_level(void) {
             sum_ap = ap;
         }
 
-		echof("攻撃力が %d に上がった！\n", ap);
+        player_max_hp = 100 + (player_level - 1) * 80;
+        player_max_mp = 50 + (player_level - 1) * 20;
+        echof("最大HPが %d、最大MPが %d、攻撃力が %d に上がった！\n", player_max_hp, player_max_mp, ap);
 
-            player_rest_mp = player_max_mp;
+        player_rest_mp = player_max_mp;
         player_rest_hp = player_max_hp;
         echof("HPとMPが全回復しました。\n");
 
@@ -446,9 +448,19 @@ int save(int is_open_map, char map_name[]) {
     if (local_time == NULL || strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S.log", local_time) == 0) {
         return -1;
     }
+#ifdef _WIN32
+    if (GetFileAttributesA("save_data") == (DWORD)-1) {
+        if (create_save_directory("save_data") != 0 && errno != EEXIST) {
+            log_error("SAVE", "failed to create save_data directory (errno=%d)", errno);
+            return -1;
+        }
+    }
+#else
     if (create_save_directory("save_data") != 0 && errno != EEXIST) {
+        log_error("SAVE", "failed to create save_data directory (errno=%d)", errno);
         return -1;
     }
+#endif
     path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, str);
     if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
         return -1;
@@ -482,17 +494,25 @@ int save(int is_open_map, char map_name[]) {
     }
     fprintf(fp, "%d\n", story_progress[0]);
 
-    if (is_open_map == 1) {
+    if (is_open_map == 1 && map_name != NULL && map_name[0] != '\0') {
         fprintf(fp, "%d\n", is_open_map);
         fputs_string(map_name, fp);
+        fprintf(fp, "0\n");
     }
     else {
         fprintf(fp, "0\n");
     }
 
+    fprintf(fp, "STORY_PROGRESS_EXT\n");
+    if (write_int_array(fp, story_progress, 100) != 0 ||
+        write_int_array(fp, quest, 100) != 0 ||
+        write_int_array(fp, quest_kill_count, 100) != 0) {
+        fclose(fp);
+        return -1;
+    }
 
-	fclose(fp);
-	return 0;
+    fclose(fp);
+    return 0;
 }
 
 static int append_save_filename(char*** filenames, size_t* count, size_t* capacity, const char* filename) {
@@ -577,7 +597,7 @@ static void free_save_filenames(char** filenames, size_t count) {
     free(filenames);
 }
 
-int load(void) {
+int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map) {
     char** filenames;
     char path[256];
     int path_length;
@@ -585,9 +605,13 @@ int load(void) {
     size_t i;
     unsigned int selection;
     FILE* fp;
-    int is_open_map;
-	char map_name[100];
-	char map_point[100];
+    int is_open_map = 0;
+    char map_name[128] = "";
+    int map_point = 0;
+    char ext_marker[64] = "";
+
+    if (out_map_name != NULL && map_name_size > 0) out_map_name[0] = '\0';
+    if (out_is_open_map != NULL) *out_is_open_map = 0;
 
     if (collect_save_filenames(&filenames, &file_count) != 0) {
         log_error("SAVE", "failed to list save files");
@@ -602,13 +626,15 @@ int load(void) {
 
     echof_skip("読み込むセーブファイルを選択してください:\n");
     for (i = 0; i < file_count; i++) {
-        echof_skip("%zu: %s\n", i + 1, filenames[i]);
+        echof_skip("%lu: %s\n", (unsigned long)(i + 1), filenames[i]);
     }
     echof_skip("番号を入力してください: ");
     if (scanf("%u", &selection) != 1 || selection == 0 || selection > file_count) {
+        while (getchar() != '\n');
         free_save_filenames(filenames, file_count);
         return -1;
     }
+    while (getchar() != '\n');
 
     path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, filenames[selection - 1]);
     free_save_filenames(filenames, file_count);
@@ -645,13 +671,59 @@ int load(void) {
     }
     fscanf(fp, "%d", &story_progress[0]);
 
-    if ( fscanf(fp, "%d", &is_open_map) == 1 ){
-        fscanf(fp, "%s", &map_name);
-		fscanf(fp, "%d", &map_point);
+    if (fscanf(fp, "%d", &is_open_map) == 1 && is_open_map == 1) {
+        fscanf(fp, " ");
+        if (fgets(map_name, sizeof(map_name), fp) != NULL) {
+            map_name[strcspn(map_name, "\r\n")] = '\0';
+        }
+        fscanf(fp, "%d", &map_point);
+        (void)map_point;
+        if (out_map_name != NULL && map_name_size > 0) {
+            strncpy(out_map_name, map_name, map_name_size - 1);
+            out_map_name[map_name_size - 1] = '\0';
+        }
     }
-    
+    if (out_is_open_map != NULL) *out_is_open_map = is_open_map;
+
+    if (fscanf(fp, "%63s", ext_marker) == 1 && strcmp(ext_marker, "STORY_PROGRESS_EXT") == 0) {
+        read_int_array(fp, story_progress, 100);
+        read_int_array(fp, quest, 100);
+        read_int_array(fp, quest_kill_count, 100);
+    }
+
     fclose(fp);
+
+    {
+        char confirm = 'n';
+        printf("\n==================================================\n");
+        printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
+        printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n",
+               player_rest_hp, player_max_hp, player_rest_mp, player_max_mp, sum_ap);
+        printf("  所持金: %d G   難易度: %d\n", money, level_of_story);
+        if (is_open_map == 1 && map_name[0] != '\0') {
+            printf("  現在地: %s\n", map_name);
+        }
+        printf("==================================================\n");
+        do {
+            printf("このデータをロードしますか？ (y/n): ");
+            if (scanf(" %c", &confirm) != 1) {
+                while (getchar() != '\n');
+                confirm = 'n';
+            }
+            else {
+                while (getchar() != '\n');
+            }
+        } while (confirm != 'y' && confirm != 'Y' && confirm != 'n' && confirm != 'N');
+
+        if (confirm != 'y' && confirm != 'Y') {
+            return -1;
+        }
+    }
     return 0;
+}
+
+int load(void) {
+    return load_with_map(NULL, 0, NULL);
 }
 
 void fputs_string(char str[],FILE* fp) {

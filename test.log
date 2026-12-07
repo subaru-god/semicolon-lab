@@ -1,11 +1,11 @@
 Automatic test log
-Timestamp: 2026-11-23 10:51:37
+Timestamp: 2026-12-07 17:08:25
 --------------------
 [INFO] automatic test session started (mode_count=1)
 [INFO] battle: checking enemy ID 20
 [PASS] battle: enemy ID 20, HP=40, MP=100, EXP=50, element=8
 [INFO] level: initial level=1, EXP=0, test EXP=100
-[PASS] level: EXP 100 resulted in level 3, attack=5, HP=100, MP=50
+[PASS] level: EXP 100 resulted in level 3, attack=5, HP=260, MP=90
 [INFO] csv: checking enemy
 [PASS] csv: enemy, header valid, data rows=34
 [INFO] csv: checking element
@@ -29,8 +29,36 @@ Timestamp: 2026-11-23 10:51:37
 [INFO] map: checking セカンドラ.txt
 [PASS] map: セカンドラ.txt exists and is readable (14 lines)
 [INFO] map: checking サードリィ.txt
-[PASS] map: サードリィ.txt exists and is readable (17 lines)
+[PASS] map: サードリィ.txt exists and is readable (20 lines)
+[INFO] map: checking イーヨン.txt
+[PASS] map: イーヨン.txt exists and is readable (19 lines)
+[INFO] map: checking フィファイナル.txt
+[PASS] map: フィファイナル.txt exists and is readable (23 lines)
 [INFO] map: checking サイショームラからセカンドラ.txt
 [PASS] map: サイショームラからセカンドラ.txt exists and is readable (19 lines)
+[INFO] map: checking セカンドラからサードリィ(1 in 2).txt
+[PASS] map: セカンドラからサードリィ(1 in 2).txt exists and is readable (18 lines)
+[INFO] map: checking セカンドラからサードリィ(2 in 2).txt
+[PASS] map: セカンドラからサードリィ(2 in 2).txt exists and is readable (9 lines)
+[INFO] map: checking セカンドラからサードリィ(2 in 2) ボス討伐後.txt
+[PASS] map: セカンドラからサードリィ(2 in 2) ボス討伐後.txt exists and is readable (8 lines)
+[INFO] map: checking サードリィからイーヨン(1 in 2) .txt
+[PASS] map: サードリィからイーヨン(1 in 2) .txt exists and is readable (32 lines)
+[INFO] map: checking サードリィからイーヨン(2 in 2) .txt
+[PASS] map: サードリィからイーヨン(2 in 2) .txt exists and is readable (9 lines)
+[INFO] map: checking イーヨンからフィファイナル.txt
+[PASS] map: イーヨンからフィファイナル.txt exists and is readable (14 lines)
+[INFO] map: checking 戦艦デュートリオン.txt
+[PASS] map: 戦艦デュートリオン.txt exists and is readable (13 lines)
+[INFO] map: checking 地獄の門.txt
+[PASS] map: 地獄の門.txt exists and is readable (12 lines)
+[INFO] map: checking 大氷河期.txt
+[PASS] map: 大氷河期.txt exists and is readable (12 lines)
+[INFO] map: checking 魔王城.txt
+[PASS] map: 魔王城.txt exists and is readable (17 lines)
+[INFO] map: checking 月.txt
+[PASS] map: 月.txt exists and is readable (13 lines)
+[INFO] map: checking 黒き月.txt
+[PASS] map: 黒き月.txt exists and is readable (12 lines)
 [INFO] test summary: requested_modes=5, failures=0
 [PASS] all requested automatic tests passed

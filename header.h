@@ -45,7 +45,46 @@
 #define MAP_FIRST_TOWN "map/サイショームラ_1.txt"
 #define MAP_SECOND_TOWN "map/セカンドラ.txt"
 #define MAP_THIRD_TOWN "map/サードリィ.txt"
+#define MAP_FOURTH_TOWN "map/イーヨン.txt"
+#define MAP_FIFTH_TOWN "map/フィファイナル.txt"
 #define MAP_FIRST_TO_SECOND "map/サイショームラからセカンドラ.txt"
+#define MAP_SECOND_TO_THIRD_1 "map/セカンドラからサードリィ(1 in 2).txt"
+#define MAP_SECOND_TO_THIRD_2 "map/セカンドラからサードリィ(2 in 2).txt"
+#define MAP_SECOND_TO_THIRD_2_AFTER "map/セカンドラからサードリィ(2 in 2) ボス討伐後.txt"
+#define MAP_THIRD_TO_FOURTH_1 "map/サードリィからイーヨン(1 in 2) .txt"
+#define MAP_THIRD_TO_FOURTH_2 "map/サードリィからイーヨン(2 in 2) .txt"
+#define MAP_FOURTH_TO_FIFTH "map/イーヨンからフィファイナル.txt"
+#define MAP_DUNGEON_THUNDER "map/戦艦デュートリオン.txt"
+#define MAP_DUNGEON_FLAME "map/地獄の門.txt"
+#define MAP_DUNGEON_ICE "map/大氷河期.txt"
+#define MAP_MAOU_CASTLE "map/魔王城.txt"
+#define MAP_MOON "map/月.txt"
+#define MAP_DARK_MOON "map/黒き月.txt"
+
+/* story_progress インデックス定義 */
+#define SP_BOSS_ICE_KNIGHT 0
+#define SP_BOSS_FLAME_MAGE 1
+#define SP_BOSS_THUNDER_CORD 2
+#define SP_BOSS_STORM_SPIRIT 3
+#define SP_KEY_THUNDER 4
+#define SP_KEY_FLAME 5
+#define SP_KEY_ICE 6
+#define SP_GOT_SACRED_SWORD 7
+#define SP_BOSS_TRIO_EVO 8
+#define SP_BOSS_MAOU 9
+#define SP_BOSS_ANGEL 10
+#define SP_BOSS_HANGED 11
+#define SP_BOSS_REAPER 12
+#define SP_QUEST_1_TO_2_J 13
+#define SP_QUEST_1_TO_2_K 14
+#define SP_QUEST_1_TO_2_L 15
+#define SP_QUEST_2_TO_3_J 16
+#define SP_QUEST_2_TO_3_K 17
+#define SP_QUEST_2_TO_3_L 18
+#define SP_QUEST_4_TO_5_J 19
+#define SP_TREASURE_DUET 20
+#define SP_TREASURE_HELL 21
+#define SP_TREASURE_ICE 22
 
 
 /* 引数: path = ファイルパス、mode = fopenのモード
@@ -240,8 +279,15 @@ extern int player_max_hp;        // プレイヤーの最大HP。
 extern int player_rest_hp;   // プレイヤーの残りHP。
 extern int player_max_mp;
 extern int player_rest_mp;   // プレイヤーの残りMP。
+extern int story_progress[];
+extern int quest[];
+extern int quest_kill_count[];
+extern int player_level;
+extern int player_exp;
 extern int automatic_test_mode;
-int seek_level(void);
+extern int battle_no_escape;
+extern int last_battle_escaped;
+extern int game_finished;
 int seek_level(void);
 
 
@@ -312,8 +358,13 @@ int story_1(void);
 // デバッグメニューを実行する。
 int debug(void);
 
+void play_happy_ending(void);
+void play_true_ending(void);
+void enter_map_by_name(const char* map_name, int spawn_id);
+int battle_boss(int e_id);
 int save(int is_open_map, char map_name[]);
 int load(void);
+int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map);
 void fputs_string(char str[], FILE* fp);
 
 #endif /* SEMICOLON_LAB_HEADER_H */

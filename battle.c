@@ -35,7 +35,9 @@ typedef struct {
     int element_id;
     int skill_ids[4];
     float skill_probs[4];
+    int atk;
     int exp;
+    int gold;
 } EnemyData;
 
 static int load_enemy_exp(int target_id) {
@@ -67,6 +69,41 @@ static int load_enemy_exp(int target_id) {
             exp = atoi(cursor);
             fclose(fp);
             return exp;
+        }
+    }
+    report_csv_read_error(fp, "敵.csv");
+    fclose(fp);
+    return 0;
+}
+
+static int load_enemy_field(int target_id, int target_col) {
+    FILE* fp = open_csv_file("敵.csv");
+    char line[512];
+    char* cursor;
+    char* comma;
+    int field_index;
+    int id = 0;
+
+    if (!fp) return 0;
+    if (!read_csv_header(fp, "敵.csv", line, sizeof(line))) return 0;
+    while (fgets(line, sizeof(line), fp)) {
+        line[strcspn(line, "\r\n")] = '\0';
+        cursor = line;
+        for (field_index = 0; field_index < target_col; field_index++) {
+            comma = strchr(cursor, ',');
+            if (!comma) {
+                if (field_index == 0) id = atoi(cursor);
+                cursor = "";
+                break;
+            }
+            *comma = '\0';
+            if (field_index == 0) id = atoi(cursor);
+            cursor = comma + 1;
+        }
+        if (id == target_id) {
+            int val = atoi(cursor);
+            fclose(fp);
+            return val;
         }
     }
     report_csv_read_error(fp, "敵.csv");
@@ -466,8 +503,10 @@ static void enemy_turn_action(const EnemyData* enemy, BuffStatus* e_buff, BuffSt
         }
     }
     else {
-        random_number2 = rand() % 10 + 5;
-        damage = (int)(random_number2 * e_buff->atk_rate);
+        int base_atk = enemy->atk > 0 ? (enemy->atk + 10) : 10;
+        random_number2 = rand() % 30 + 70;
+        damage = (int)(base_atk * random_number2 / 100.0f * e_buff->atk_rate);
+        if (damage < 1) damage = 1;
         if (p_buff->def_rate > 1.0f) damage = (int)(damage / p_buff->def_rate);
         echof("%sの攻撃！ %sは %d のダメージを受けた！\n", enemy->name, name, damage);
         player_rest_hp -= damage;
@@ -482,17 +521,26 @@ int battle(int e_id) {
     BuffStatus p_buff = { 1.0f, 0, 1.0f, 0, 1.0f, 0 };
     BuffStatus e_buff = { 1.0f, 0, 1.0f, 0, 1.0f, 0 };
 
+    last_battle_escaped = 0;
+#ifdef _WIN32
+    FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
+    while (_kbhit()) (void)_getch();
+#endif
     srand((unsigned int)time(NULL));
 
     if (!load_enemy_info(e_id, &enemy)) {
         strcpy(enemy.name, "スライム");
         enemy.hp = 30;
         enemy.element_id = 1;
+        enemy.atk = 5;
         enemy.exp = 0;
+        enemy.gold = 0;
         enemy.skill_ids[0] = 0; enemy.skill_probs[0] = 1.0f;
     }
     else {
+        enemy.atk = load_enemy_field(e_id, 13);
         enemy.exp = load_enemy_exp(e_id);
+        enemy.gold = load_enemy_field(e_id, 16);
     }
     e_hp = enemy.hp;
     e_rest_hp = e_hp;
@@ -523,8 +571,13 @@ int battle(int e_id) {
 
         do {
             printf("何をする？\n１.通常攻撃\n２.魔法・特技\n３.アイテム\n４.装備変更\n５.逃げる\n入力 > ");
-            select = (char)getchar();
-            while (getchar() != '\n');
+            if (scanf(" %c", &select) != 1) {
+                while (getchar() != '\n');
+                select = '\0';
+            }
+            else {
+                while (getchar() != '\n');
+            }
         } while (select < '1' || select > '5');
 
         turn_acted = 0;
@@ -571,6 +624,11 @@ int battle(int e_id) {
             break;
 
         case '5':
+            if (battle_no_escape) {
+                echof("\nこの戦いからは逃げられない！\n");
+                break;
+            }
+            last_battle_escaped = 1;
             echof("\n%sは逃げ出した！\n", name);
             cls();
             return 0;
@@ -586,8 +644,27 @@ int battle(int e_id) {
     if (e_rest_hp <= 0) {
         echof("\n%sを倒した！勝利！\n", enemy.name);
         player_exp += enemy.exp;
-		echof("経験値 %d を獲得！\n", enemy.exp);
-		seek_level();
+        money += enemy.gold;
+        echof("経験値 %d と %d G を獲得！\n", enemy.exp, enemy.gold);
+        if (quest[1] == 1 && (e_id == 1 || e_id == 7 || e_id == 13 || e_id == 28)) {
+            if (quest_kill_count[1] < 3) {
+                quest_kill_count[1]++;
+                echof("【クエスト1】スライム討伐数: %d / 3\n", quest_kill_count[1]);
+            }
+        }
+        if (quest[2] == 1 && e_id == 7) {
+            if (quest_kill_count[2] < 3) {
+                quest_kill_count[2]++;
+                echof("【クエスト2】炎のスライム討伐数: %d / 3\n", quest_kill_count[2]);
+            }
+        }
+        if (quest[3] == 1 && e_id == 1) {
+            if (quest_kill_count[3] < 3) {
+                quest_kill_count[3]++;
+                echof("【クエスト3】氷のスライム討伐数: %d / 3\n", quest_kill_count[3]);
+            }
+        }
+        seek_level();
         cls();
         return 1;
     }
@@ -604,4 +681,14 @@ int battle(int e_id) {
 		player_rest_mp = player_max_mp;
         return 0;
     }
+}
+
+int battle_boss(int e_id) {
+    int res;
+    battle_no_escape = 1;
+    play_bgm("battle.mp3");
+    res = battle(e_id);
+    battle_no_escape = 0;
+    play_bgm("set_up.mp3");
+    return res;
 }
