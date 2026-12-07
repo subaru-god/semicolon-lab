@@ -158,6 +158,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <Text Include="story.txt" />
     <Text Include="セーブデータの形式.txt" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

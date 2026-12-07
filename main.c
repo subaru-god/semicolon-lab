@@ -23,9 +23,14 @@ int player_rest_hp = 100;
 int player_max_mp = 50;
 int player_rest_mp = 50;
 int story_progress[100];
+int quest[100];
+int quest_kill_count[100];
 int player_level = 1;
 int player_exp = 0;
 int automatic_test_mode = 0;
+int battle_no_escape = 0;
+int last_battle_escaped = 0;
+int game_finished = 0;
 
 #include "header.h"
 
@@ -101,6 +106,12 @@ static int test_level(void)
 {
     int old_level = player_level;
     int old_exp = player_exp;
+    int old_max_hp = player_max_hp;
+    int old_rest_hp = player_rest_hp;
+    int old_max_mp = player_max_mp;
+    int old_rest_mp = player_rest_mp;
+    int old_ap = ap;
+    int old_sum_ap = sum_ap;
 
     printf("[INFO] level: initial level=%d, EXP=%d, test EXP=100\n", old_level, old_exp);
     write_test_log("[INFO] level: initial level=%d, EXP=%d, test EXP=100", old_level, old_exp);
@@ -114,6 +125,12 @@ static int test_level(void)
         write_test_log("[FAIL] level: EXP 100 did not trigger a level-up (level=%d)", player_level);
         player_level = old_level;
         player_exp = old_exp;
+        player_max_hp = old_max_hp;
+        player_rest_hp = old_rest_hp;
+        player_max_mp = old_max_mp;
+        player_rest_mp = old_rest_mp;
+        ap = old_ap;
+        sum_ap = old_sum_ap;
         return 1;
     }
 
@@ -123,6 +140,12 @@ static int test_level(void)
                    player_level, sum_ap, player_rest_hp, player_rest_mp);
     player_level = old_level;
     player_exp = old_exp;
+    player_max_hp = old_max_hp;
+    player_rest_hp = old_rest_hp;
+    player_max_mp = old_max_mp;
+    player_rest_mp = old_rest_mp;
+    ap = old_ap;
+    sum_ap = old_sum_ap;
     return 0;
 }
 
@@ -223,12 +246,27 @@ static int test_map(void)
         "サイショームラ_1.txt",
         "セカンドラ.txt",
         "サードリィ.txt",
-        "サイショームラからセカンドラ.txt"
+        "イーヨン.txt",
+        "フィファイナル.txt",
+        "サイショームラからセカンドラ.txt",
+        "セカンドラからサードリィ(1 in 2).txt",
+        "セカンドラからサードリィ(2 in 2).txt",
+        "セカンドラからサードリィ(2 in 2) ボス討伐後.txt",
+        "サードリィからイーヨン(1 in 2) .txt",
+        "サードリィからイーヨン(2 in 2) .txt",
+        "イーヨンからフィファイナル.txt",
+        "戦艦デュートリオン.txt",
+        "地獄の門.txt",
+        "大氷河期.txt",
+        "魔王城.txt",
+        "月.txt",
+        "黒き月.txt"
     };
     int i;
+    int map_count = (int)(sizeof(map_names) / sizeof(map_names[0]));
     int failures = 0;
 
-    for (i = 0; i < 4; i++) {
+    for (i = 0; i < map_count; i++) {
         FILE* fp = fopen(map_names[i], "r");
         printf("[INFO] map: checking %s\n", map_names[i]);
         write_test_log("[INFO] map: checking %s", map_names[i]);
@@ -363,33 +401,58 @@ int main(int argc, char* argv[])
     set_cursor_visible(1);
     if (debug_mode == 1) {
         echof("デバッグモードを有効にしました。");
-		strcpy(name, "テスト");
-		strcpy(call_name, "テスト");
-		level_of_story = 1;
+        strcpy(name, "テスト");
+        strcpy(call_name, "テスト");
+        level_of_story = 1;
         can_item[1] = 1;
-        start_map_mode(MAP_FIRST_TOWN, 0, 0);
+        enter_map_by_name(MAP_FIRST_TOWN, 0);
+        debug();
         return 0;
     }
     configure_console_encoding();
-	echof_skip("セーブデータを読み込みますか？");
-	printf("y/n: ");
-	scanf(" %c", &user_select);
-    if (user_select == 'y'){
-        load();
-        start_map_mode(MAP_FIRST_TOWN, 0, 0);
-    }
-    else {
-        set_up();
-        prologue();
+    {
+        time_t start_time = time(NULL);
+        char loaded_map[128] = "";
+        int loaded_open_map = 0;
+        int loaded_ok = 0;
 
-
+        echof_skip("セーブデータを読み込みますか？");
+        printf("y/n: ");
+        scanf(" %c", &user_select);
+        while (getchar() != '\n');
+        if (user_select == 'y' || user_select == 'Y') {
+            if (load_with_map(loaded_map, sizeof(loaded_map), &loaded_open_map) == 0) {
+                loaded_ok = 1;
+                if (loaded_open_map == 1 && loaded_map[0] != '\0') {
+                    enter_map_by_name(loaded_map, 0);
+                }
+                else if (story_progress[SP_BOSS_STORM_SPIRIT]) {
+                    enter_map_by_name(MAP_FIFTH_TOWN, 0);
+                }
+                else if (story_progress[SP_BOSS_THUNDER_CORD]) {
+                    enter_map_by_name(MAP_FOURTH_TOWN, 0);
+                }
+                else if (story_progress[SP_BOSS_FLAME_MAGE]) {
+                    enter_map_by_name(MAP_THIRD_TOWN, 0);
+                }
+                else if (story_progress[SP_BOSS_ICE_KNIGHT]) {
+                    enter_map_by_name(MAP_SECOND_TOWN, 0);
+                }
+                else {
+                    enter_map_by_name(MAP_FIRST_TOWN, 0);
+                }
+            }
+            else {
+                echof("セーブデータの読み込みに失敗したため、最初から始めます。");
+            }
+        }
+        if (!loaded_ok) {
+            set_up();
+            prologue();
+            story_1();
+        }
+        echof("ゲーム開始からここまで%d秒経過しました。", (int)(time(NULL) - start_time));
     }
-    time(NULL);
-    story_1();
-    if (debug_mode == 1) {
-        debug();
-    }
-    echof("ゲーム開始からここまで%d秒経過しました。", (int)time(NULL));
     echof("ここまでお疲れ様でした。");
     echof("ゲームを終了します。");
     return 0;

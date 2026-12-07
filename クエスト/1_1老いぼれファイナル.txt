@@ -1,0 +1,48 @@
+// クエストNO.1のフラグがたったら
+
+    switch( quest[1] ){
+        case (0):
+          echof("おお！おまえはあのサイショー村にいた子供じゃないか！随分と大きくなったな..");
+          echof("わしは老人じゃ。まあ...老いぼれとでも呼んでくれ。");
+          echof("最近油が不足しててねぇ....");
+          echof("そこで、スライムを3体倒してきてくれないか？");// ここに依頼内容と経緯等を書き主人公に伝える
+
+          printf("クエストNO.1 老いぼれ\n");
+          printf("クエスト内容:油が足りないのでスライムを倒してきてほしい\n");
+          printf("スライムを3体倒す※属性は問わない\n"); //クエスト内容を書く
+          printf("報酬 薬草５つ\n"); //達成報酬を書く
+
+          do{
+              echof("クエストを受けますか？y/n");
+              while (getchar() != '\n');
+              scanf("%99s", char_str);
+          }while(
+                strcmp(char_str, "y") != 0 && 
+                strcmp(char_str, "n") != 0 && 
+                strcmp(char_str, "Y") != 0 && 
+                strcmp(char_str, "N") != 0 &&
+                strcmp(char_str, "ｙ") != 0 && 
+                strcmp(char_str, "Ｎ") != 0
+            );
+          
+          if(strcmp(char_str, "y") == 0 || strcmp(char_str, "Y") == 0 || strcmp(char_str, "ｙ") == 0){
+              echof("とても助かるよ"); // yなら
+          }else{
+              echof("そうか...また気が向いたら受けに来てくれ"); // nなら
+          }
+          break;
+
+        case (1):
+          //クエスト完了後
+          echof("スライムを三体倒してきてくれたのか!");
+          echof("助かったよ、不足していた油も十分だ");
+          echof("これはほんの気持ちじゃ");
+          echof("薬草を5つ手に入れた");
+          break;
+
+        case (2):
+          //クエスト終了以降に話しかけると同じメッセージを繰り返す
+          echof("とても助かったぞ、若者");
+          break;
+}
+

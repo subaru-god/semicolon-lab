@@ -72,37 +72,43 @@ void set_up(void) {
 
 void prologue(void) {
     cls();
+    echof("この世界では魔王がいて世界を危険に脅かしている。\n");
+    echof("そんな中で主人公の父親の勇者は魔王討伐に向けて旅立ったがもう何年も帰ってこない\n");
+    echof("そんな中、勇者の息子として期待されて魔王討伐へ旅立つのであった…\n");
+    cls();
+
     do {
-        echof("...%s ..%s..! 起きて%s!!!!\n", name, name, name);
-        printf("起きますか？y/n：");
+        echof("「%s、%s　目覚めて…」\n", call_name, call_name);
+        printf("起きる(y) / 寝る(n)：");
         scanf(" %c", &user_select);
         while (getchar() != '\n');
-    } while (user_select != 'y');
+    } while (user_select != 'y' && user_select != 'Y');
 
-    echof("明日はあなたが魔王討伐に向けて旅立つ日でしょう。お母さん心配なの。");
-    echof("だからあなたの腕試しをしておきたいの。");
+    echof("「明日は魔王討伐に旅立つのでしょ？」\n");
+    echof("「お母さん、あなたが心配なの…」\n");
+    echof("「だから、あなたと戦うわ！！」\n");
     ap = 20;
     sum_ap = ap;
     player_max_hp = 100;
     player_rest_hp = player_max_hp;
     stop_bgm();
     play_bgm("battle.mp3");
-    result = battle(20);
+    result = battle_boss(20);
     stop_bgm();
     play_bgm("set_up.mp3");
 
     if (result == 1) {
-        echof("お母さんももう衰えたわね。これで安心して送り出せるわ。明日は早いからもう寝なさい。");
+        echof("「お母さんももう衰えたわね。これで安心して送り出せるわ。明日は早いからもう寝なさい。」\n");
     }
     else {
-        echof("私も勇者と結婚したほど強いってものよ。あなたもすぐ強くなれるわ。寝る子は育つ！明日は早いからもう寝なさい。");
+        echof("「私も勇者と結婚したほど強いってものよ。あなたもすぐ強くなれるわ。\n寝る子は育つ！明日は早いからもう寝なさい」\n");
     }
 
     do {
         printf("寝ますか？y/n：");
         scanf(" %c", &user_select);
         while (getchar() != '\n');
-    } while (user_select != 'y');
+    } while (user_select != 'y' && user_select != 'Y');
 }
 
 int story_1(void) {
@@ -128,9 +134,9 @@ int story_1(void) {
     echof("2.魔法 ＞1.アイス を選択して使えます。早速使ってみましょう");
     play_bgm("battle.mp3");
     battle(20);
-    open_map:
     echof("使い方がわかったので町へ出てみてみましょう");
-    start_map_mode(MAP_FIRST_TOWN, 0, 0);
+    echof("サイショー村から出発し、次の街セカンドラを目指そう！");
+    enter_map_by_name(MAP_FIRST_TOWN, 0);
     return 0;
 }
 
@@ -196,4 +202,40 @@ int debug(void) {
         }
     }
     return 0;
+}
+
+
+void play_happy_ending(void) {
+    cls();
+    stop_bgm();
+    play_bgm("set_up.mp3");
+    echof("========================================\n");
+    echof("聖剣がまばゆい光を放つ！！\n");
+    echof("勇者%sは聖剣を使って、父親と魔王を引き離した！\n", name);
+    echof("魔王の魂は霧散し、父親は正気を取り戻した！\n");
+    echof("父親「……すまなかったな、%s。お前のおかげで目が覚めたよ。」\n", call_name);
+    echof("父親「立派な勇者になったな……さあ、一緒に家に帰ろう。」\n");
+    echof("こうして勇者は父親とともにサイショー村へ帰還した。\n");
+    echof("世界にはひとまずの平和が訪れ、ハッピーエンドを迎えた！\n");
+    echof("========================================\n");
+    echof("\n……しかし、魔王城の一角から、\n転移魔法と思われる文様が書かれた部屋が見つかったという。（第六章へ）\n");
+    cls();
+}
+
+void play_true_ending(void) {
+    cls();
+    stop_bgm();
+    play_bgm("set_up.mp3");
+    echof("========================================\n");
+    echof("           ★ TRUE ENDING ★\n");
+    echof("========================================\n");
+    echof("死神討伐は果たされた、魔王も消えた、彼の勇者としての宿命は今、終わったのだ\n");
+    echof("彼のおかげでこの世界に平和が戻り、人類は発展していくだろう\n");
+    echof("その過程でこの物語はいずれ風化し、忘れ去られてしまうかもしれない。\n");
+    echof("しかし、勇者の意思が消えたわけではない！\n");
+    echof("この意思は、いつか必ず後世の人類に引き継がれ、\n");
+    echof("世界の危機に立ち向かうだろう！\n\n");
+    echof("to be continued…\n");
+    echof("========================================\n");
+    cls();
 }
