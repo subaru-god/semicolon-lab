@@ -3,12 +3,9 @@
 #define TILE_WALL   1
 #define TILE_EVENT  2
 
-#ifndef MAP_FIRST_TOWN
-#define MAP_FIRST_TOWN "map/サイショームラ_1.txt"
-#define MAP_SECOND_TOWN "map/セカンドラ.txt"
-#define MAP_THIRD_TOWN "map/サードリィ.txt"
-#define MAP_FIRST_TO_SECOND "map/サイショームラからセカンドラ.txt"
-#endif
+/* quest.c の関数・状態配列を利用するための前方宣言 */
+extern int quest_status[];
+int quest(int quest_id);
 
 static char g_next_map_name[256] = "";
 static int g_next_spawn_id = 0;
@@ -81,6 +78,23 @@ static void set_cursor_pos(int x, int y) {
 #endif
 }
 
+static void clear_pending_map_input(void) {
+#ifdef _WIN32
+    HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
+
+    while ((GetAsyncKeyState('W') & 0x8000) ||
+        (GetAsyncKeyState('A') & 0x8000) ||
+        (GetAsyncKeyState('S') & 0x8000) ||
+        (GetAsyncKeyState('D') & 0x8000)) {
+        Sleep(10);
+    }
+    if (input == INVALID_HANDLE_VALUE || !FlushConsoleInputBuffer(input)) {
+        log_error("MAP", "failed to clear console input buffer (error=%lu)",
+            (unsigned long)GetLastError());
+    }
+#endif
+}
+
 static void set_cursor_visible(int visible) {
 #ifdef _WIN32
     CONSOLE_CURSOR_INFO cursor_info;
@@ -122,8 +136,98 @@ static int read_map_key(void) {
 #endif
 }
 
+static int ask_yes_no(const char* prompt, char default_on_eof) {
+    char ans;
+    do {
+        printf("%s", prompt);
+        if (scanf(" %c", &ans) != 1) {
+            while (getchar() != '\n');
+            ans = default_on_eof;
+        }
+        else {
+            while (getchar() != '\n');
+        }
+    } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
+
+    return (ans == 'y' || ans == 'Y');
+}
+
 static int is_event_symbol(char ch) {
     return ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z'));
+}
+
+static int is_map_wall_at(const unsigned char* p) {
+    return p[0] == '#' ||
+        (p[0] == 0xEF && p[1] == 0xBC && p[2] == 0x83) ||
+        (p[0] == 0x81 && p[1] == 0x97);
+}
+
+static int is_map_data_line(const char* line) {
+    const unsigned char* p = (const unsigned char*)line;
+
+    while (*p) {
+        if (is_map_wall_at(p)) return 1;
+        if (p[0] >= 0xF0) p += 4;
+        else if (p[0] >= 0xE0) p += 3;
+        else if (p[0] >= 0xC0 || (p[0] >= 0x81 && p[0] <= 0xFC)) p += 2;
+        else p++;
+    }
+    return 0;
+}
+
+static int map_cell_count(const char* line) {
+    const unsigned char* p = (const unsigned char*)line;
+    int count = 0;
+
+    while (*p) {
+        if ((p[0] == 0xEF && p[1] == 0xBC && p[2] == 0x83) ||
+            (p[0] == 0xE3 && p[1] == 0x83 && p[2] == 0xBB)) p += 3;
+        else if ((p[0] == 0x81 && (p[1] == 0x97 || p[1] == 0x45)) ||
+            (p[0] >= 0xE0 && p[0] <= 0xEF)) p += 2 + (p[0] >= 0xE0 && p[0] <= 0xEF);
+        else if (p[0] >= 0xF0) p += 4;
+        else if (p[0] >= 0xC0 || (p[0] >= 0x81 && p[0] <= 0xFC)) p += 2;
+        else p++;
+        count++;
+    }
+    return count;
+}
+
+static char next_map_cell(const unsigned char** cursor) {
+    const unsigned char* p = *cursor;
+    char cell;
+
+    if (p[0] == '#') {
+        cell = '#';
+        p++;
+    }
+    else if ((p[0] == 0xEF && p[1] == 0xBC && p[2] == 0x83) ||
+        (p[0] == 0x81 && p[1] == 0x97)) {
+        cell = '#';
+        p += p[0] == 0x81 ? 2 : 3;
+    }
+    else if ((p[0] == 0xE3 && p[1] == 0x83 && p[2] == 0xBB) ||
+        (p[0] == 0x81 && p[1] == 0x45)) {
+        cell = '.';
+        p += p[0] == 0x81 ? 2 : 3;
+    }
+    else if (p[0] >= 0xF0) {
+        cell = '.';
+        p += 4;
+    }
+    else if (p[0] >= 0xE0) {
+        cell = '.';
+        p += 3;
+    }
+    else if (p[0] >= 0xC0 || (p[0] >= 0x81 && p[0] <= 0xFC)) {
+        cell = '.';
+        p += 2;
+    }
+    else {
+        cell = (char)*p++;
+    }
+
+    *cursor = p;
+    return cell;
 }
 
 /* 引数: map = 確保対象のマップ、width/height = マップの幅と高さ */
@@ -286,21 +390,8 @@ static void open_magic_shop(const char* shop_title, const int skill_ids[], const
     cls();
 }
 
-static void heal_and_save_spot(const char* place_name, const char* map_name) {
-    char ans;
-    cls();
-    echof("%sで体を休めた！\n", place_name);
-    player_rest_hp = player_max_hp;
-    player_rest_mp = player_max_mp;
-    echof("HPとMPが全回復しました！（HP:%d/%d MP:%d/%d）\n",
-          player_rest_hp, player_max_hp, player_rest_mp, player_max_mp);
-    do {
-        printf("冒険の記録をセーブしますか？ (y/n)：");
-        if (scanf(" %c", &ans) != 1) { while (getchar() != '\n'); ans = 'n'; }
-        else { while (getchar() != '\n'); }
-    } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
-
-    if (ans == 'y' || ans == 'Y') {
+static void prompt_save_on_map(const char* prompt, const char* map_name) {
+    if (ask_yes_no(prompt, 'n')) {
         if (save(1, (char*)map_name) == 0) {
             echof("セーブが完了しました！\n");
         }
@@ -308,39 +399,34 @@ static void heal_and_save_spot(const char* place_name, const char* map_name) {
             echof("セーブに失敗しました。\n");
         }
     }
+}
+
+static void heal_and_save_spot(const char* place_name, const char* map_name) {
+    cls();
+    echof("%sで体を休めた！\n", place_name);
+    player_rest_hp = player_max_hp;
+    player_rest_mp = player_max_mp;
+    echof("HPとMPが全回復しました！（HP:%d/%d MP:%d/%d）\n",
+        player_rest_hp, player_max_hp, player_rest_mp, player_max_mp);
+    prompt_save_on_map("冒険の記録をセーブしますか？ (y/n)：", map_name);
     cls();
 }
 
 static void show_status_and_save(const char* map_name) {
-    char ans;
     set_cursor_visible(1);
     cls();
     printf("==================================================\n");
     printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
     printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n",
-           player_rest_hp, player_max_hp, player_rest_mp, player_max_mp, sum_ap);
+        player_rest_hp, player_max_hp, player_rest_mp, player_max_mp, sum_ap);
     printf("  所持金: %d G\n", money);
     printf("  所持カギ: 雷[%s] 炎[%s] 氷[%s]  聖剣[%s]\n",
-           story_progress[SP_KEY_THUNDER] ? "済" : "未",
-           story_progress[SP_KEY_FLAME] ? "済" : "未",
-           story_progress[SP_KEY_ICE] ? "済" : "未",
-           story_progress[SP_GOT_SACRED_SWORD] ? "済" : "未");
+        story_progress[SP_KEY_THUNDER] ? "済" : "未",
+        story_progress[SP_KEY_FLAME] ? "済" : "未",
+        story_progress[SP_KEY_ICE] ? "済" : "未",
+        story_progress[SP_GOT_SACRED_SWORD] ? "済" : "未");
     printf("==================================================\n");
-    printf("セーブしますか？ (y/n)：");
-    if (scanf(" %c", &ans) == 1) {
-        while (getchar() != '\n');
-        if (ans == 'y' || ans == 'Y') {
-            if (save(1, (char*)map_name) == 0) {
-                echof("セーブが完了しました！\n");
-            }
-            else {
-                echof("セーブに失敗しました。\n");
-            }
-        }
-    }
-    else {
-        while (getchar() != '\n');
-    }
+    prompt_save_on_map("セーブしますか？ (y/n)：", map_name);
     cls();
 }
 
@@ -396,7 +482,7 @@ void display_map(const Map* map) {
 
     printf("==================== MAP ====================\n");
     printf("Lv.%d  HP:%d/%d  MP:%d/%d  ATK:%d  %dG\n",
-           player_level, player_rest_hp, player_max_hp, player_rest_mp, player_max_mp, sum_ap, money);
+        player_level, player_rest_hp, player_max_hp, player_rest_mp, player_max_mp, sum_ap, money);
     printf("---------------------------------------------\n");
     for (y = 0; y < map->height; y++) {
         for (x = 0; x < map->width; x++) {
@@ -478,8 +564,8 @@ int load_map_from_file(Map* map, const char* filename, int spawn_id) {
 
     while (fgets(line, sizeof(line), fp) != NULL) {
         line[strcspn(line, "\r\n")] = '\0';
-        len = (int)strlen(line);
-        if (len > 0 && strchr(line, '#') != NULL) {
+        len = map_cell_count(line);
+        if (len > 0 && is_map_data_line(line)) {
             if (len > max_w) max_w = len;
             h++;
         }
@@ -517,12 +603,13 @@ int load_map_from_file(Map* map, const char* filename, int spawn_id) {
     }
     while (fgets(line, sizeof(line), fp) != NULL) {
         line[strcspn(line, "\r\n")] = '\0';
-        len = (int)strlen(line);
+        len = map_cell_count(line);
 
-        if (is_map_part && y < h && len > 0 && strchr(line, '#') != NULL) {
+        if (is_map_part && y < h && len > 0 && is_map_data_line(line)) {
+            const unsigned char* cursor = (const unsigned char*)line;
             for (x = 0; x < max_w; x++) {
                 if (x < len) {
-                    char ch = line[x];
+                    char ch = next_map_cell(&cursor);
                     map->event_id[y][x] = '\0';
                     if (ch == '#') map->grid[y][x] = TILE_WALL;
                     else if (is_event_symbol(ch)) { map->grid[y][x] = TILE_EVENT; map->event_id[y][x] = ch; }
@@ -557,21 +644,67 @@ int load_map_from_file(Map* map, const char* filename, int spawn_id) {
     return 1;
 }
 
+/* =========================================================================
+ * イベント処理のテーブル駆動化 (重複分岐の解消)
+ * ========================================================================= */
+
+typedef struct {
+    const char* map_name;
+    int quest_id;
+} MapQuestEntry;
+
+/* マップ名とイベント記号 (J / K / L) から quest.json の quest_id を引く */
+static int find_quest_id_for_event(const char* map_name, char symbol) {
+    static const MapQuestEntry j_quests[] = {
+        { MAP_FIRST_TO_SECOND,     1 },
+        { MAP_SECOND_TO_THIRD_1,   5 },
+        { MAP_FOURTH_TO_FIFTH_3,   8 }
+    };
+    static const MapQuestEntry k_quests[] = {
+        { MAP_FIRST_TO_SECOND,     2 },
+        { MAP_SECOND_TO_THIRD_1,   6 }
+    };
+    static const MapQuestEntry l_quests[] = {
+        { MAP_FIRST_TO_SECOND,     3 },
+        { MAP_SECOND_TO_THIRD_1,   9 }
+    };
+    const MapQuestEntry* table = NULL;
+    size_t count = 0, i;
+
+    if (symbol == 'J') { table = j_quests; count = sizeof(j_quests) / sizeof(j_quests[0]); }
+    else if (symbol == 'K') { table = k_quests; count = sizeof(k_quests) / sizeof(k_quests[0]); }
+    else if (symbol == 'L') { table = l_quests; count = sizeof(l_quests) / sizeof(l_quests[0]); }
+
+    for (i = 0; i < count; i++) {
+        if (is_same_map_name(map_name, table[i].map_name)) {
+            return table[i].quest_id;
+        }
+    }
+    return -1;
+}
+
+/* 宝箱イベントの共通処理 */
+static void handle_treasure_chest(int sp_flag, int weapon_id, int item_id, int item_count, const char* msg) {
+    if (!story_progress[sp_flag]) {
+        story_progress[sp_flag] = 1;
+        play_se("get_item.mp3");
+        if (weapon_id > 0) can_weapon[weapon_id] = 1;
+        if (item_id > 0 && item_count > 0) can_item[item_id] += item_count;
+        echof("%s", msg);
+    }
+    else {
+        echof("宝箱は空っぽだ。\n");
+    }
+}
+
 /* 引数: symbol = イベント記号、map_name = 現在のマップファイル名 */
 static int handle_event_point(char symbol, const char* map_name) {
-    char ans;
     set_cursor_visible(1);
     cls();
     switch (symbol) {
     case 'B': // お母さんと出会うイベント
         echof("お母さんと出会った！\n");
-        do {
-            printf("バトルの練習をしておく？ y/n：");
-            ans = (char)getchar();
-            while (getchar() != '\n');
-        } while (ans != 'y' && ans != 'n');
-
-        if (ans == 'y') {
+        if (ask_yes_no("バトルの練習をしておく？ y/n：", 'n')) {
             play_bgm("battle.mp3");
             battle(20);
             play_bgm("set_up.mp3");
@@ -587,40 +720,20 @@ static int handle_event_point(char symbol, const char* map_name) {
 
     case 'I': // アイテムショップ
         echof("アイテムショップへ入った！\n");
-        if (is_same_map_name(map_name, MAP_FIRST_TOWN)) {
-            item_shop(1, 2, 3, 7, 8, -1);
-        }
-        else if (is_same_map_name(map_name, MAP_SECOND_TOWN)) {
-            item_shop(1, 2, 3, 4, 7, 8, 9, -1);
-        }
-        else if (is_same_map_name(map_name, MAP_THIRD_TOWN)) {
-            item_shop(2, 3, 4, 8, 9, 10, -1);
-        }
-        else if (is_same_map_name(map_name, MAP_FOURTH_TOWN)) {
-            item_shop(3, 4, 5, 9, 10, 11, -1);
-        }
-        else if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
-            item_shop(4, 5, 6, 10, 11, 12, -1);
-        }
+        if (is_same_map_name(map_name, MAP_FIRST_TOWN)) item_shop(1, 2, 3, 7, 8, -1);
+        else if (is_same_map_name(map_name, MAP_SECOND_TOWN)) item_shop(1, 2, 3, 4, 7, 8, 9, -1);
+        else if (is_same_map_name(map_name, MAP_THIRD_TOWN)) item_shop(2, 3, 4, 8, 9, 10, -1);
+        else if (is_same_map_name(map_name, MAP_FOURTH_TOWN)) item_shop(3, 4, 5, 9, 10, 11, -1);
+        else if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) item_shop(4, 5, 6, 10, 11, 12, -1);
         break;
 
     case 'W': // 武器屋
         echof("武器屋へ入った！\n");
-        if (is_same_map_name(map_name, MAP_FIRST_TOWN)) {
-            weapon_shop(1, 2, 3, -1);
-        }
-        else if (is_same_map_name(map_name, MAP_SECOND_TOWN)) {
-            weapon_shop(2, 3, 4, 10, 11, 12, -1);
-        }
-        else if (is_same_map_name(map_name, MAP_THIRD_TOWN)) {
-            weapon_shop(4, 5, 6, 13, 14, 15, -1);
-        }
-        else if (is_same_map_name(map_name, MAP_FOURTH_TOWN)) {
-            weapon_shop(6, 7, 8, 13, 14, 15, 25, -1);
-        }
-        else if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
-            weapon_shop(7, 8, 9, 16, 17, -1);
-        }
+        if (is_same_map_name(map_name, MAP_FIRST_TOWN)) weapon_shop(1, 2, 3, -1);
+        else if (is_same_map_name(map_name, MAP_SECOND_TOWN)) weapon_shop(2, 3, 4, 10, 11, 12, -1);
+        else if (is_same_map_name(map_name, MAP_THIRD_TOWN)) weapon_shop(4, 5, 6, 13, 14, 15, -1);
+        else if (is_same_map_name(map_name, MAP_FOURTH_TOWN)) weapon_shop(6, 7, 8, 13, 14, 15, 25, -1);
+        else if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) weapon_shop(7, 8, 9, 16, 17, -1);
         break;
 
     case 'Y': // よろず屋
@@ -660,23 +773,23 @@ static int handle_event_point(char symbol, const char* map_name) {
         }
         break;
 
-    case 'R': // 宿屋・回復ポイント
-        if (is_same_map_name(map_name, MAP_THIRD_TOWN)) {
-            heal_and_save_spot("サードリィの宿屋", map_name);
-        }
-        else if (is_same_map_name(map_name, MAP_FOURTH_TOWN)) {
-            heal_and_save_spot("イーヨンの宿屋", map_name);
-        }
-        else if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
-            heal_and_save_spot("フィファイナルの宿屋", map_name);
-        }
-        else if (is_same_map_name(map_name, MAP_MAOU_CASTLE)) {
-            heal_and_save_spot("癒やしの魔方陣", map_name);
-        }
-        else if (is_same_map_name(map_name, MAP_DARK_MOON)) {
-            heal_and_save_spot("深淵の泉", map_name);
+    case 'R': { // 宿屋・回復ポイント
+        static const struct { const char* map; const char* spot; } inns[] = {
+            { MAP_THIRD_TOWN,   "サードリィの宿屋" },
+            { MAP_FOURTH_TOWN,  "イーヨンの宿屋" },
+            { MAP_FIFTH_TOWN,   "フィファイナルの宿屋" },
+            { MAP_MAOU_CASTLE,  "癒やしの魔方陣" },
+            { MAP_DARK_MOON,    "深淵の泉" }
+        };
+        size_t i;
+        for (i = 0; i < sizeof(inns) / sizeof(inns[0]); i++) {
+            if (is_same_map_name(map_name, inns[i].map)) {
+                heal_and_save_spot(inns[i].spot, map_name);
+                break;
+            }
         }
         break;
+    }
 
     case 'E': // 雷のダンジョン「戦艦デュートリオン」
         if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
@@ -741,44 +854,20 @@ static int handle_event_point(char symbol, const char* map_name) {
         if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
             echof("【看板】この先 セカンドラ。\n四天王の一人「氷結の槍騎士」が出没中！要注意！\n");
         }
-        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH)) {
+        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3)) {
             echof("【看板】この先 最後の街フィファイナル。\n四天王最後の一人「嵐の精霊」に注意せよ！\n");
         }
         else if (is_same_map_name(map_name, MAP_DUNGEON_THUNDER)) {
-            if (!story_progress[SP_TREASURE_DUET]) {
-                story_progress[SP_TREASURE_DUET] = 1;
-                play_se("get_item.mp3");
-                can_weapon[21] = 1;
-                can_item[11] += 2;
-                echof("兵器庫の宝箱を開けた！\n雷属性最強武器【迅雷】と【ハイパーポーション】2個を手に入れた！\n");
-            }
-            else {
-                echof("宝箱は空っぽだ。\n");
-            }
+            handle_treasure_chest(SP_TREASURE_DUET, 21, 11, 2,
+                "兵器庫の宝箱を開けた！\n雷属性最強武器【迅雷】と【ハイパーポーション】2個を手に入れた！\n");
         }
         else if (is_same_map_name(map_name, MAP_DUNGEON_FLAME)) {
-            if (!story_progress[SP_TREASURE_HELL]) {
-                story_progress[SP_TREASURE_HELL] = 1;
-                play_se("get_item.mp3");
-                can_weapon[20] = 1;
-                can_item[5] += 2;
-                echof("業火の宝箱を開けた！\n炎属性最強武器【業火】と【傷薬・改】2個を手に入れた！\n");
-            }
-            else {
-                echof("宝箱は空っぽだ。\n");
-            }
+            handle_treasure_chest(SP_TREASURE_HELL, 20, 5, 2,
+                "業火の宝箱を開けた！\n炎属性最強武器【業火】と【傷薬・改】2個を手に入れた！\n");
         }
         else if (is_same_map_name(map_name, MAP_DUNGEON_ICE)) {
-            if (!story_progress[SP_TREASURE_ICE]) {
-                story_progress[SP_TREASURE_ICE] = 1;
-                play_se("get_item.mp3");
-                can_weapon[19] = 1;
-                can_item[6] += 2;
-                echof("氷河の宝箱を開けた！\n氷属性最強武器【氷花】と【宝玉】2個を手に入れた！\n");
-            }
-            else {
-                echof("宝箱は空っぽだ。\n");
-            }
+            handle_treasure_chest(SP_TREASURE_ICE, 19, 6, 2,
+                "氷河の宝箱を開けた！\n氷属性最強武器【氷花】と【宝玉】2個を手に入れた！\n");
         }
         else if (is_same_map_name(map_name, MAP_MOON)) {
             if (!can_weapon[22]) {
@@ -792,262 +881,21 @@ static int handle_event_point(char symbol, const char* map_name) {
         }
         break;
 
-    case 'J': // フィールドクエスト1
-        if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
-            switch (quest[1]) {
-            case 0:
-                echof("「おお！おまえはあのサイショー村にいた子供じゃないか！随分と大きくなったな..」\n");
-                echof("「わしは老人じゃ。まあ...老いぼれとでも呼んでくれ。」\n");
-                echof("「最近油が不足しててねぇ....」\n");
-                echof("「そこで、スライムを3体倒してきてくれないか？」\n");
-                printf("\nクエストNO.1 老いぼれ\n");
-                printf("クエスト内容: 油が足りないのでスライムを倒してきてほしい\n");
-                printf("達成条件: スライムを3体倒す（※属性は問わない）\n");
-                printf("報酬: 薬草 5つ\n");
-                do {
-                    printf("クエストを受けますか？ (y/n)：");
-                    if (scanf(" %c", &ans) != 1) { while (getchar() != '\n'); ans = 'n'; }
-                    else { while (getchar() != '\n'); }
-                } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
-                if (ans == 'y' || ans == 'Y') {
-                    quest[1] = 1;
-                    quest_kill_count[1] = 0;
-                    echof("「とても助かるよ」\n");
-                }
-                else {
-                    echof("「そうか...また気が向いたら受けに来てくれ」\n");
-                }
-                break;
-            case 1:
-                if (quest_kill_count[1] >= 3) {
-                    quest[1] = 2;
-                    play_se("get_item.mp3");
-                    can_item[2] += 5;
-                    echof("「スライムを三体倒してきてくれたのか！」\n");
-                    echof("「助かったよ、不足していた油も十分だ」\n");
-                    echof("「これはほんの気持ちじゃ」\n");
-                    echof("薬草を5つ手に入れた！\n");
-                }
-                else {
-                    echof("「スライムをあと %d 体倒してきてくれると助かるよ。」\n", 3 - quest_kill_count[1]);
-                }
-                break;
-            default:
-                echof("「とても助かったぞ、若者」\n");
-                break;
-            }
+    case 'J': // フィールドクエスト1 (quest.c / quest.json へ委譲)
+    case 'K': // フィールドクエスト2 (quest.c / quest.json へ委譲)
+    case 'L': { // フィールドクエスト3 (quest.c / quest.json へ委譲)
+        int qid = find_quest_id_for_event(map_name, symbol);
+        if (qid > 0) {
+            quest(qid);
         }
-        else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_1)) {
-            switch (quest[5]) {
-            case 0:
-                echof("「こんにちは！僕はここの信者でありまする！」\n");
-                echof("「けど、小さいころぶりに来たら古びた教会しかなくて...」\n");
-                echof("「この先を進むにあたって！とても危ないので！なんか武器をくれませんか！」\n");
-                echof("「そうですね、、木の棒さえあればあんなやつら成敗できると思います！」\n");
-                printf("\nクエストNO.5 過去の信者\n");
-                printf("クエスト内容: スライムを倒す武器が欲しい！\n");
-                printf("達成条件: 木の棒を1つ渡す\n");
-                printf("報酬: 固めの岩 5つ\n");
-                do {
-                    printf("クエストを受けますか？ (y/n)：");
-                    if (scanf(" %c", &ans) != 1) { while (getchar() != '\n'); ans = 'n'; }
-                    else { while (getchar() != '\n'); }
-                } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
-                if (ans == 'y' || ans == 'Y') {
-                    quest[5] = 1;
-                    echof("「ありがとうございます！木の棒を手に入れたらまた話しかけてください！」\n");
-                }
-                else {
-                    echof("「そうですか…気が変わったらお願いします！」\n");
-                }
-                break;
-            case 1:
-                if (can_weapon[1] >= 1) {
-                    quest[5] = 2;
-                    can_weapon[1] = 0;
-                    if (current_weapon_id == 1) { current_weapon_id = 0; sum_ap = ap; }
-                    play_se("get_item.mp3");
-                    can_item[18] += 5;
-                    echof("「おお、木の棒を譲ってくださるのですね！」\n");
-                    echof("「お礼にこれをどうぞ！」\n");
-                    echof("固めの岩を5つ手に入れた！\n");
-                }
-                else {
-                    echof("「木の棒が1つあれば助かるのですが…！」\n");
-                }
-                break;
-            default:
-                echof("「この木の棒があれば無敵でありまする！」\n");
-                break;
-            }
-        }
-        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH)) {
-            if (!story_progress[SP_QUEST_4_TO_5_J]) {
-                story_progress[SP_QUEST_4_TO_5_J] = 1;
-                play_se("get_item.mp3");
-                can_magics[11] = 1;
-                can_item[10] += 2;
-                echof("旅の賢者「この先に潜む『嵐の精霊』は炎に弱い。この魔導書を託そう！」\n");
-                echof("炎魔法【バーニング】と【スーパーポーション】2個を受け取った！\n");
-            }
-            else {
-                echof("旅の賢者「最後の街フィファイナルはもうすぐだ。気を抜くなよ。」\n");
-            }
+        else {
+            echof("【%c】何も起こらなかった...\n", symbol);
         }
         break;
+    }
 
-    case 'K': // フィールドクエスト2
-        if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
-            switch (quest[2]) {
-            case 0:
-                echof("「見ない顔だね。...君、冒険者かい？」\n");
-                echof("「僕は炎の賢者。君はアイスの魔法を持っているみたいだね」\n");
-                echof("「炎は氷に強く、氷は雷に強く、雷は風に強く、風は炎に強いんだ。」\n");
-                echof("「君に試練として炎のスライムを3体倒してきてほしいんだ！」\n");
-                echof("「倒すことができたら、報酬として炎の魔導書を授けよう」\n");
-                printf("\nクエストNO.2 炎の賢者\n");
-                printf("クエスト内容: 炎の魔法を手に入れるための試験を君に与えよう！\n");
-                printf("達成条件: 炎のスライムを3体倒す\n");
-                printf("報酬: 炎の魔導書（フレア）\n");
-                do {
-                    printf("クエストを受けますか？ (y/n)：");
-                    if (scanf(" %c", &ans) != 1) { while (getchar() != '\n'); ans = 'n'; }
-                    else { while (getchar() != '\n'); }
-                } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
-                if (ans == 'y' || ans == 'Y') {
-                    quest[2] = 1;
-                    quest_kill_count[2] = 0;
-                    echof("「ちなみに、炎のスライムはそこらへんにいるから、遠出はしなくてもいいよ。がんばってね。」\n");
-                }
-                else {
-                    echof("「炎の魔導書を持っておいたら便利だよ！？」\n");
-                }
-                break;
-            case 1:
-                if (quest_kill_count[2] >= 3) {
-                    quest[2] = 2;
-                    play_se("get_item.mp3");
-                    can_magics[8] = 1;
-                    echof("「見事だ！炎のスライムを3体倒してきたんだね！」\n");
-                    echof("「約束通り、炎の魔導書を授けよう！」\n");
-                    echof("炎魔法【フレア】を習得した！\n");
-                }
-                else {
-                    echof("「炎のスライムはあと %d 体だよ。がんばって！」\n", 3 - quest_kill_count[2]);
-                }
-                break;
-            default:
-                echof("「属性の相性を意識して戦うんだぞ！」\n");
-                break;
-            }
-        }
-        else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_1)) {
-            switch (quest[6]) {
-            case 0:
-                echof("「誰だ。その風貌...勇者か？」\n");
-                echof("「私は過去、ここで崇拝されていた宗教で聖者であった者だ。」\n");
-                echof("「そなたが勇者というのなら、一つ願いを聞いてはくれぬか。」\n");
-                echof("「この教会にある、無残に砕かれたステンドグラスを修復するために、」\n");
-                echof("「鉄鉱石と銅鉱石を4つほど持ってきてはくれぬか。」\n");
-                printf("\nクエストNO.6 聖者の願い\n");
-                printf("クエスト内容: ステンドグラスを治すための素材が欲しい\n");
-                printf("達成条件: 鉄鉱石4個、銅鉱石4個を渡す\n");
-                printf("報酬: 聖水 1つ、500G\n");
-                do {
-                    printf("クエストを受けますか？ (y/n)：");
-                    if (scanf(" %c", &ans) != 1) { while (getchar() != '\n'); ans = 'n'; }
-                    else { while (getchar() != '\n'); }
-                } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
-                if (ans == 'y' || ans == 'Y') {
-                    quest[6] = 1;
-                    echof("「頼んだぞ、勇者よ。」\n");
-                }
-                else {
-                    echof("「そうか…残念だ。」\n");
-                }
-                break;
-            case 1:
-                if (can_item[19] >= 4 && can_item[20] >= 4) {
-                    quest[6] = 2;
-                    can_item[19] -= 4;
-                    can_item[20] -= 4;
-                    play_se("get_item.mp3");
-                    can_item[12] += 1;
-                    money += 500;
-                    echof("「おお、鉱石を集めてくれたか！これでステンドグラスが蘇る！」\n");
-                    echof("【聖水】1つと 500G を受け取った！\n");
-                }
-                else {
-                    echof("「鉄鉱石(%d/4) と 銅鉱石(%d/4) を頼む。」\n", can_item[19], can_item[20]);
-                }
-                break;
-            default:
-                echof("「聖なる加護がそなたと共にあらんことを。」\n");
-                break;
-            }
-        }
-        break;
-
-    case 'L': // フィールドクエスト3
-        if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
-            switch (quest[3]) {
-            case 0:
-                echof("「そこの。旅人。願いを聞いてくれないか。」\n");
-                echof("「若いころの記憶じゃが..。いつも夏はどこか涼しかった..」\n");
-                echof("「今でもその時の涼しさを求めている。」\n");
-                echof("「肺が凍てつくような冷気を放つ生物を、3体ほど倒してきてくれないか。」\n");
-                printf("\nクエストNO.3 孤独な老人\n");
-                printf("クエスト内容: 涼しさが欲しい\n");
-                printf("達成条件: 氷のスライムを3体倒す\n");
-                printf("報酬: 新品の剣、魔草 3つ\n");
-                do {
-                    printf("クエストを受けますか？ (y/n)：");
-                    if (scanf(" %c", &ans) != 1) { while (getchar() != '\n'); ans = 'n'; }
-                    else { while (getchar() != '\n'); }
-                } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
-                if (ans == 'y' || ans == 'Y') {
-                    quest[3] = 1;
-                    quest_kill_count[3] = 0;
-                    echof("「頼んだぞ。」\n");
-                }
-                else {
-                    echof("「そうか...」\n");
-                }
-                break;
-            case 1:
-                if (quest_kill_count[3] >= 3) {
-                    quest[3] = 2;
-                    play_se("get_item.mp3");
-                    can_weapon[3] = 1;
-                    can_item[8] += 3;
-                    echof("「おお...涼しい風を感じる...」\n");
-                    echof("【新品の剣】と【魔草】3つを受け取った！\n");
-                }
-                else {
-                    echof("「氷のスライムはあと %d 体じゃ。」\n", 3 - quest_kill_count[3]);
-                }
-                break;
-            default:
-                echof("「涼しくて心地よいわい...」\n");
-                break;
-            }
-        }
-        else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_1)) {
-            if (!story_progress[SP_QUEST_2_TO_3_L]) {
-                story_progress[SP_QUEST_2_TO_3_L] = 1;
-                play_se("get_item.mp3");
-                can_item[4] += 2;
-                money += 200;
-                echof("冒険者「俺の分まで四天王を倒してくれ！」\n");
-                echof("【応急手当】2個と 200G を受け取った！\n");
-            }
-            else {
-                echof("冒険者「応援しているぜ！」\n");
-            }
-        }
-        break;
-
-    case 'Z': // 各エリアの中ボス・ボス戦
+    case 'Z':
+    case 'z':
         if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2)) {
             if (story_progress[SP_BOSS_FLAME_MAGE] == 0) {
                 echof("辺りが炎の熱気に包まれた！四天王が一人、火炎の大魔法使いが現れた！\n");
@@ -1061,7 +909,7 @@ static int handle_event_point(char symbol, const char* map_name) {
                     echof("「あたしもやられるなんて...」\n");
                     echof("「魔王様...私じゃ止められないみたいだから」\n");
                     echof("「あとは2人に託すことにするよ」\n");
-                    echof("「じゃあね！」\n");
+                    echof("じゃあね！\n");
                     echof("～火炎の大魔法使いはどこかに消えた～\n");
                 }
                 else {
@@ -1085,7 +933,7 @@ static int handle_event_point(char symbol, const char* map_name) {
                     echof("「結局俺もやられちまったな...」\n");
                     echof("「悔しいがあいつに頼るしかなくなっちまったな」\n");
                     echof("「あいつがお前を倒してくれることを願ってるぜ」\n");
-                    echof("「あばよ！」\n");
+                    echof("あばよ！\n");
                     echof("～電撃のコードはどこかに消えた～\n");
                 }
                 else {
@@ -1096,7 +944,7 @@ static int handle_event_point(char symbol, const char* map_name) {
                 }
             }
         }
-        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH)) {
+        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3)) {
             if (story_progress[SP_BOSS_STORM_SPIRIT] == 0) {
                 echof("激しい突風が吹き荒れる！四天王最後の1人、嵐の精霊が現れた！\n");
                 echof("「私は四天王が一人、嵐の精霊です。」\n");
@@ -1112,7 +960,7 @@ static int handle_event_point(char symbol, const char* map_name) {
                     echof("「これで四天王は全滅...ですが、」\n");
                     echof("「これで終わりではありません。」\n");
                     echof("「あなたが強くなっていくように、私たち魔王に仕える種族も魔王様の力で強くなるのです」\n");
-                    echof("「この言葉を覚えておいてくださいね、では。」\n");
+                    echof("この言葉を覚えておいてくださいね、では。」\n");
                     echof("～嵐の精霊はどこかに消えた～\n");
                 }
                 else {
@@ -1186,7 +1034,7 @@ static int handle_event_point(char symbol, const char* map_name) {
                 echof("剣士「最後はこの俺だ！全力で参る！」\n");
                 result = battle_boss(29);
                 if (result != 1) {
-                    echof("剣士「…この先へは行かせぬ！」\n");
+                    echof("最後の砦へは進ませない！\n");
                     break;
                 }
                 story_progress[SP_BOSS_TRIO_EVO] = 1;
@@ -1247,12 +1095,7 @@ static int handle_event_point(char symbol, const char* map_name) {
                 if (result == 1) {
                     story_progress[SP_BOSS_MAOU] = 1;
                     play_happy_ending();
-                    do {
-                        printf("このまま第六章（魔王城の転移魔法陣の調査）を続けますか？ (y/n)：");
-                        if (scanf(" %c", &ans) != 1) { while (getchar() != '\n'); ans = 'y'; }
-                        else { while (getchar() != '\n'); }
-                    } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
-                    if (ans == 'n' || ans == 'N') {
+                    if (!ask_yes_no("このまま第六章（魔王城の転移魔法陣の調査）を続けますか？ (y/n)：", 'y')) {
                         game_finished = 1;
                         g_has_next_map = 0;
                         return 0;
@@ -1269,17 +1112,12 @@ static int handle_event_point(char symbol, const char* map_name) {
             }
             else if (story_progress[SP_BOSS_REAPER] == 0) {
                 echof("月の中心部で、ついに【死神】と遭遇した！！\n");
-                echof("勇者としての最後の宿命を賭けた戦いが今始まる……！\n");
+                echof("死神との最後の戦いが始まる！\n");
                 result = battle_boss(27);
                 if (result == 1) {
                     story_progress[SP_BOSS_REAPER] = 1;
                     play_true_ending();
-                    do {
-                        printf("真エンドに到達しました！ゲームを終了しますか？ (y:終了 / n:冒険を続ける)：");
-                        if (scanf(" %c", &ans) != 1) { while (getchar() != '\n'); ans = 'y'; }
-                        else { while (getchar() != '\n'); }
-                    } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
-                    if (ans == 'y' || ans == 'Y') {
+                    if (ask_yes_no("真エンドに到達しました！ゲームを終了しますか？ (y:終了 / n:冒険を続ける)：", 'y')) {
                         game_finished = 1;
                         g_has_next_map = 0;
                         return 0;
@@ -1336,7 +1174,7 @@ static int handle_event_point(char symbol, const char* map_name) {
             return 0;
         }
         else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2) ||
-                 is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2_AFTER)) {
+            is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2_AFTER)) {
             if (story_progress[SP_BOSS_FLAME_MAGE] == 0) {
                 echof("火炎の結界が道を塞いでいる！まずは火炎の大魔法使いを倒そう。\n");
             }
@@ -1360,7 +1198,19 @@ static int handle_event_point(char symbol, const char* map_name) {
                 return 0;
             }
         }
-        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH)) {
+        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_1)) {
+            request_map_transition(MAP_FOURTH_TO_FIFTH_2, 0);
+            return 0;
+        }
+        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_2)) {
+            request_map_transition(
+                story_progress[SP_BOSS_STORM_SPIRIT] ? MAP_FOURTH_TO_FIFTH_3_AFTER : MAP_FOURTH_TO_FIFTH_3,
+                0
+            );
+            return 0;
+        }
+        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3) ||
+            is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3_AFTER)) {
             if (story_progress[SP_BOSS_STORM_SPIRIT] == 0) {
                 echof("嵐の壁が立ち塞がっている！まずは嵐の精霊を倒そう。\n");
             }
@@ -1400,7 +1250,7 @@ static int handle_event_point(char symbol, const char* map_name) {
         }
         else if (is_same_map_name(map_name, MAP_FOURTH_TOWN)) {
             echof("イーヨンを出発し、フィファイナルを目指した！\n");
-            request_map_transition(MAP_FOURTH_TO_FIFTH, 0);
+            request_map_transition(MAP_FOURTH_TO_FIFTH_1, 0);
             return 0;
         }
         else if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
@@ -1416,28 +1266,34 @@ static int handle_event_point(char symbol, const char* map_name) {
         }
         break;
 
-    case 'V': // 前の町・エリアに戻るイベント
-        if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
-            echof("サイショームラへ戻った！\n");
-            request_map_transition(MAP_FIRST_TOWN, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_SECOND_TOWN)) {
-            echof("セカンドラを出た！\n");
-            request_map_transition(MAP_FIRST_TO_SECOND, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_1)) {
-            echof("セカンドラへ戻った！\n");
-            request_map_transition(MAP_SECOND_TOWN, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2) ||
-                 is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2_AFTER)) {
-            request_map_transition(MAP_SECOND_TO_THIRD_1, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_THIRD_TOWN)) {
+    case 'V': { // 前の町・エリアに戻るイベント
+        static const struct {
+            const char* from_map;
+            const char* to_map;
+            const char* msg;
+        } back_transitions[] = {
+            { MAP_FIRST_TO_SECOND,        MAP_FIRST_TOWN,         "サイショームラへ戻った！\n" },
+            { MAP_SECOND_TOWN,            MAP_FIRST_TO_SECOND,    "セカンドラを出た！\n" },
+            { MAP_SECOND_TO_THIRD_1,      MAP_SECOND_TOWN,        "セカンドラへ戻った！\n" },
+            { MAP_SECOND_TO_THIRD_2,      MAP_SECOND_TO_THIRD_1,  NULL },
+            { MAP_SECOND_TO_THIRD_2_AFTER,MAP_SECOND_TO_THIRD_1,  NULL },
+            { MAP_THIRD_TO_FOURTH_1,      MAP_THIRD_TOWN,         "サードリィへ戻った！\n" },
+            { MAP_THIRD_TO_FOURTH_2,      MAP_THIRD_TO_FOURTH_1,  NULL },
+            { MAP_FOURTH_TOWN,            MAP_THIRD_TO_FOURTH_2,  "イーヨンを出た！\n" },
+            { MAP_FOURTH_TO_FIFTH_1,      MAP_FOURTH_TOWN,        NULL },
+            { MAP_FOURTH_TO_FIFTH_2,      MAP_FOURTH_TO_FIFTH_1,  NULL },
+            { MAP_FOURTH_TO_FIFTH_3,      MAP_FOURTH_TO_FIFTH_2,  NULL },
+            { MAP_FOURTH_TO_FIFTH_3_AFTER,MAP_FOURTH_TO_FIFTH_2,  NULL },
+            { MAP_DUNGEON_THUNDER,        MAP_FIFTH_TOWN,         "フィファイナルへ戻った！\n" },
+            { MAP_DUNGEON_FLAME,          MAP_FIFTH_TOWN,         "フィファイナルへ戻った！\n" },
+            { MAP_DUNGEON_ICE,            MAP_FIFTH_TOWN,         "フィファイナルへ戻った！\n" },
+            { MAP_MAOU_CASTLE,            MAP_FIFTH_TOWN,         "フィファイナルへ戻った！\n" },
+            { MAP_MOON,                   MAP_MAOU_CASTLE,        "魔王城へ戻った！\n" },
+            { MAP_DARK_MOON,              MAP_MOON,               "月へ戻った！\n" }
+        };
+        size_t i;
+
+        if (is_same_map_name(map_name, MAP_THIRD_TOWN)) {
             echof("サードリィを出た！\n");
             request_map_transition(
                 story_progress[SP_BOSS_FLAME_MAGE] ? MAP_SECOND_TO_THIRD_2_AFTER : MAP_SECOND_TO_THIRD_2,
@@ -1445,49 +1301,23 @@ static int handle_event_point(char symbol, const char* map_name) {
             );
             return 0;
         }
-        else if (is_same_map_name(map_name, MAP_THIRD_TO_FOURTH_1)) {
-            echof("サードリィへ戻った！\n");
-            request_map_transition(MAP_THIRD_TOWN, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_THIRD_TO_FOURTH_2)) {
-            request_map_transition(MAP_THIRD_TO_FOURTH_1, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_FOURTH_TOWN)) {
-            echof("イーヨンを出た！\n");
-            request_map_transition(MAP_THIRD_TO_FOURTH_2, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH)) {
-            echof("イーヨンへ戻った！\n");
-            request_map_transition(MAP_FOURTH_TOWN, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
+        if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
             echof("フィファイナルを出た！\n");
-            request_map_transition(MAP_FOURTH_TO_FIFTH, 1);
+            request_map_transition(
+                story_progress[SP_BOSS_STORM_SPIRIT] ? MAP_FOURTH_TO_FIFTH_3_AFTER : MAP_FOURTH_TO_FIFTH_3,
+                1
+            );
             return 0;
         }
-        else if (is_same_map_name(map_name, MAP_DUNGEON_THUNDER) ||
-                 is_same_map_name(map_name, MAP_DUNGEON_FLAME) ||
-                 is_same_map_name(map_name, MAP_DUNGEON_ICE) ||
-                 is_same_map_name(map_name, MAP_MAOU_CASTLE)) {
-            echof("フィファイナルへ戻った！\n");
-            request_map_transition(MAP_FIFTH_TOWN, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_MOON)) {
-            echof("魔王城へ戻った！\n");
-            request_map_transition(MAP_MAOU_CASTLE, 1);
-            return 0;
-        }
-        else if (is_same_map_name(map_name, MAP_DARK_MOON)) {
-            echof("月へ戻った！\n");
-            request_map_transition(MAP_MOON, 1);
-            return 0;
+        for (i = 0; i < sizeof(back_transitions) / sizeof(back_transitions[0]); i++) {
+            if (is_same_map_name(map_name, back_transitions[i].from_map)) {
+                if (back_transitions[i].msg) echof("%s", back_transitions[i].msg);
+                request_map_transition(back_transitions[i].to_map, 1);
+                return 0;
+            }
         }
         break;
+    }
 
     default:
         echof("【%c】何も起こらなかった...\n", symbol);
@@ -1519,15 +1349,13 @@ int move_player(Map* map, char key, int has_enemy, const int enemy_ids[], int en
     map->player_y = next_y;
 
     if (map->grid[next_y][next_x] == TILE_EVENT) {
+        clear_pending_map_input();
         if (!handle_event_point(map->event_id[next_y][next_x], map->current_map_name)) return 0;
         if (game_finished) return 0;
     }
 
     if (has_enemy && enemy_count > 0 && rand() % 100 < encounter_rate * 100.0) {
-#ifdef _WIN32
-        FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
-        while (_kbhit()) (void)_getch();
-#endif
+        clear_pending_map_input();
         set_cursor_visible(1);
         cls();
         echof("モンスターが現れた！\n");
@@ -1585,23 +1413,23 @@ static void run_map_with_config(const char* map_name, int spawn_id) {
     if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
         start_map_mode(MAP_FIRST_TO_SECOND, spawn_id, 1, 1, 7, 13, -1, 0.10);
     }
-    else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_1)) {
-        start_map_mode(MAP_SECOND_TO_THIRD_1, spawn_id, 1, 2, 7, 8, -1, 0.08);
-    }
-    else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2)) {
-        start_map_mode(MAP_SECOND_TO_THIRD_2, spawn_id, 1, 7, 8, 10, -1, 0.08);
-    }
-    else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2_AFTER)) {
-        start_map_mode(MAP_SECOND_TO_THIRD_2_AFTER, spawn_id, 1, 7, 8, 10, -1, 0.08);
+    else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_1) ||
+        is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2) ||
+        is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2_AFTER)) {
+        start_map_mode(map_name, spawn_id, 1, 13, 7, 1, 2, 8, 14, -1, 0.08);
     }
     else if (is_same_map_name(map_name, MAP_THIRD_TO_FOURTH_1)) {
-        start_map_mode(MAP_THIRD_TO_FOURTH_1, spawn_id, 1, 13, 14, 16, -1, 0.05);
+        start_map_mode(MAP_THIRD_TO_FOURTH_1, spawn_id, 1, 2, 8, 14, 4, 10, 16, -1, 0.05);
     }
     else if (is_same_map_name(map_name, MAP_THIRD_TO_FOURTH_2)) {
-        start_map_mode(MAP_THIRD_TO_FOURTH_2, spawn_id, 1, 13, 14, 16, -1, 0.08);
+        start_map_mode(MAP_THIRD_TO_FOURTH_2, spawn_id, 1, 2, 8, 14, 4, 10, 16, -1, 0.08);
     }
-    else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH)) {
-        start_map_mode(MAP_FOURTH_TO_FIFTH, spawn_id, 1, 14, 16, 28, -1, 0.08);
+    else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_1) ||
+        is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_2) ||
+        is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3) ||
+        is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3_AFTER) ||
+        is_same_map_name(map_name, MAP_MAOU_CASTLE)) {
+        start_map_mode(map_name, spawn_id, 1, 4, 10, 16, 28, -1, 0.08);
     }
     else if (is_same_map_name(map_name, MAP_DUNGEON_THUNDER)) {
         start_map_mode(MAP_DUNGEON_THUNDER, spawn_id, 1, 14, 16, 17, -1, 0.10);
@@ -1611,9 +1439,6 @@ static void run_map_with_config(const char* map_name, int spawn_id) {
     }
     else if (is_same_map_name(map_name, MAP_DUNGEON_ICE)) {
         start_map_mode(MAP_DUNGEON_ICE, spawn_id, 1, 2, 4, 5, -1, 0.10);
-    }
-    else if (is_same_map_name(map_name, MAP_MAOU_CASTLE)) {
-        start_map_mode(MAP_MAOU_CASTLE, spawn_id, 1, 4, 10, 16, 28, -1, 0.08);
     }
     else if (is_same_map_name(map_name, MAP_MOON)) {
         start_map_mode(MAP_MOON, spawn_id, 1, 21, 22, 23, 24, -1, 0.09);
@@ -1626,10 +1451,7 @@ static void run_map_with_config(const char* map_name, int spawn_id) {
     }
 }
 
-void enter_map_by_name(const char* map_name, int spawn_id) {
-    int prev_inside = g_inside_enter_map;
-    g_inside_enter_map = 1;
-    request_map_transition(map_name, spawn_id);
+static void process_pending_map_transitions(void) {
     while (g_has_next_map && !game_finished) {
         char target[256];
         int target_spawn = g_next_spawn_id;
@@ -1638,6 +1460,13 @@ void enter_map_by_name(const char* map_name, int spawn_id) {
         g_has_next_map = 0;
         run_map_with_config(target, target_spawn);
     }
+}
+
+void enter_map_by_name(const char* map_name, int spawn_id) {
+    int prev_inside = g_inside_enter_map;
+    g_inside_enter_map = 1;
+    request_map_transition(map_name, spawn_id);
+    process_pending_map_transitions();
     g_inside_enter_map = prev_inside;
 }
 
@@ -1649,14 +1478,7 @@ void start_map_mode(const char* filename, int spawn_id, int has_enemy, ...) {
     va_end(args);
     if (!g_inside_enter_map && g_has_next_map && !game_finished) {
         g_inside_enter_map = 1;
-        while (g_has_next_map && !game_finished) {
-            char target[256];
-            int target_spawn = g_next_spawn_id;
-            strncpy(target, g_next_map_name, sizeof(target) - 1);
-            target[sizeof(target) - 1] = '\0';
-            g_has_next_map = 0;
-            run_map_with_config(target, target_spawn);
-        }
+        process_pending_map_transitions();
         g_inside_enter_map = 0;
     }
 }

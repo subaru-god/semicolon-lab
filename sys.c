@@ -19,6 +19,14 @@
 static HANDLE echof_process = NULL;
 #endif
 
+static void wait_for_input_line(void) {
+    int input;
+
+    do {
+        input = getchar();
+    } while (input != '\n' && input != EOF);
+}
+
 static void echof_v(const char* format, va_list args, int wait_for_input) {
 #ifdef _WIN32
     char text_buffer[1024];
@@ -96,12 +104,12 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
 
     // エンターキー待機
     if (wait_for_input) {
-        getchar();
+        wait_for_input_line();
     }
 #else
     vprintf(format, args);
     if (wait_for_input) {
-        getchar();
+        wait_for_input_line();
     }
 #endif
 }
@@ -347,6 +355,7 @@ int seek_level(void) {
 	int atk_max = 1000;
 	int p = 2; // 累乗成長の指数 
     double ratio;
+    double ratio2;
 
     double calculated_level;
 
@@ -505,7 +514,7 @@ int save(int is_open_map, char map_name[]) {
 
     fprintf(fp, "STORY_PROGRESS_EXT\n");
     if (write_int_array(fp, story_progress, 100) != 0 ||
-        write_int_array(fp, quest, 100) != 0 ||
+        write_int_array(fp, quest_status, 100) != 0 ||
         write_int_array(fp, quest_kill_count, 100) != 0) {
         fclose(fp);
         return -1;
@@ -687,7 +696,7 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
 
     if (fscanf(fp, "%63s", ext_marker) == 1 && strcmp(ext_marker, "STORY_PROGRESS_EXT") == 0) {
         read_int_array(fp, story_progress, 100);
-        read_int_array(fp, quest, 100);
+        read_int_array(fp, quest_status, 100);
         read_int_array(fp, quest_kill_count, 100);
     }
 

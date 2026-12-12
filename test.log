@@ -1,9 +1,9 @@
 Automatic test log
-Timestamp: 2026-12-07 17:08:25
+Timestamp: 2026-12-10 16:10:49
 --------------------
 [INFO] automatic test session started (mode_count=1)
 [INFO] battle: checking enemy ID 20
-[PASS] battle: enemy ID 20, HP=40, MP=100, EXP=50, element=8
+[PASS] battle: enemy ID 20, HP=40, MP=100, EXP=100, element=8
 [INFO] level: initial level=1, EXP=0, test EXP=100
 [PASS] level: EXP 100 resulted in level 3, attack=5, HP=260, MP=90
 [INFO] csv: checking enemy
@@ -24,30 +24,36 @@ Timestamp: 2026-12-07 17:08:25
 [PASS] mp3: audio/get_item.mp3 exists and is readable, size=15593 bytes
 [INFO] mp3: checking audio/set_up.mp3
 [PASS] mp3: audio/set_up.mp3 exists and is readable, size=4273216 bytes
-[INFO] map: checking サイショームラ_1.txt
-[PASS] map: サイショームラ_1.txt exists and is readable (13 lines)
+[INFO] map: checking サイショームラ.txt
+[PASS] map: サイショームラ.txt exists and is readable (13 lines)
 [INFO] map: checking セカンドラ.txt
-[PASS] map: セカンドラ.txt exists and is readable (14 lines)
+[PASS] map: セカンドラ.txt exists and is readable (15 lines)
 [INFO] map: checking サードリィ.txt
-[PASS] map: サードリィ.txt exists and is readable (20 lines)
+[PASS] map: サードリィ.txt exists and is readable (17 lines)
 [INFO] map: checking イーヨン.txt
-[PASS] map: イーヨン.txt exists and is readable (19 lines)
+[PASS] map: イーヨン.txt exists and is readable (26 lines)
 [INFO] map: checking フィファイナル.txt
 [PASS] map: フィファイナル.txt exists and is readable (23 lines)
 [INFO] map: checking サイショームラからセカンドラ.txt
 [PASS] map: サイショームラからセカンドラ.txt exists and is readable (19 lines)
 [INFO] map: checking セカンドラからサードリィ(1 in 2).txt
-[PASS] map: セカンドラからサードリィ(1 in 2).txt exists and is readable (18 lines)
+[PASS] map: セカンドラからサードリィ(1 in 2).txt exists and is readable (20 lines)
 [INFO] map: checking セカンドラからサードリィ(2 in 2).txt
-[PASS] map: セカンドラからサードリィ(2 in 2).txt exists and is readable (9 lines)
+[PASS] map: セカンドラからサードリィ(2 in 2).txt exists and is readable (6 lines)
 [INFO] map: checking セカンドラからサードリィ(2 in 2) ボス討伐後.txt
-[PASS] map: セカンドラからサードリィ(2 in 2) ボス討伐後.txt exists and is readable (8 lines)
+[PASS] map: セカンドラからサードリィ(2 in 2) ボス討伐後.txt exists and is readable (6 lines)
 [INFO] map: checking サードリィからイーヨン(1 in 2) .txt
-[PASS] map: サードリィからイーヨン(1 in 2) .txt exists and is readable (32 lines)
+[PASS] map: サードリィからイーヨン(1 in 2) .txt exists and is readable (31 lines)
 [INFO] map: checking サードリィからイーヨン(2 in 2) .txt
-[PASS] map: サードリィからイーヨン(2 in 2) .txt exists and is readable (9 lines)
-[INFO] map: checking イーヨンからフィファイナル.txt
-[PASS] map: イーヨンからフィファイナル.txt exists and is readable (14 lines)
+[PASS] map: サードリィからイーヨン(2 in 2) .txt exists and is readable (6 lines)
+[INFO] map: checking イーヨンからフィファイナル(1 in 3).txt
+[PASS] map: イーヨンからフィファイナル(1 in 3).txt exists and is readable (21 lines)
+[INFO] map: checking イーヨンからフィファイナル(2 in 3).txt
+[PASS] map: イーヨンからフィファイナル(2 in 3).txt exists and is readable (31 lines)
+[INFO] map: checking イーヨンからフィファイナル(3 in 3).txt
+[PASS] map: イーヨンからフィファイナル(3 in 3).txt exists and is readable (5 lines)
+[INFO] map: checking イーヨンからフィファイナル(3 in 3)ボス討伐後.txt
+[PASS] map: イーヨンからフィファイナル(3 in 3)ボス討伐後.txt exists and is readable (5 lines)
 [INFO] map: checking 戦艦デュートリオン.txt
 [PASS] map: 戦艦デュートリオン.txt exists and is readable (13 lines)
 [INFO] map: checking 地獄の門.txt

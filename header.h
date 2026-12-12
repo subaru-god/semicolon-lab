@@ -42,7 +42,7 @@
     #pragma comment(lib, "winmm.lib")
 #endif
 
-#define MAP_FIRST_TOWN "map/サイショームラ_1.txt"
+#define MAP_FIRST_TOWN "map/サイショームラ.txt"
 #define MAP_SECOND_TOWN "map/セカンドラ.txt"
 #define MAP_THIRD_TOWN "map/サードリィ.txt"
 #define MAP_FOURTH_TOWN "map/イーヨン.txt"
@@ -53,7 +53,10 @@
 #define MAP_SECOND_TO_THIRD_2_AFTER "map/セカンドラからサードリィ(2 in 2) ボス討伐後.txt"
 #define MAP_THIRD_TO_FOURTH_1 "map/サードリィからイーヨン(1 in 2) .txt"
 #define MAP_THIRD_TO_FOURTH_2 "map/サードリィからイーヨン(2 in 2) .txt"
-#define MAP_FOURTH_TO_FIFTH "map/イーヨンからフィファイナル.txt"
+#define MAP_FOURTH_TO_FIFTH_1 "map/イーヨンからフィファイナル(1 in 3).txt"
+#define MAP_FOURTH_TO_FIFTH_2 "map/イーヨンからフィファイナル(2 in 3).txt"
+#define MAP_FOURTH_TO_FIFTH_3 "map/イーヨンからフィファイナル(3 in 3).txt"
+#define MAP_FOURTH_TO_FIFTH_3_AFTER "map/イーヨンからフィファイナル(3 in 3)ボス討伐後.txt"
 #define MAP_DUNGEON_THUNDER "map/戦艦デュートリオン.txt"
 #define MAP_DUNGEON_FLAME "map/地獄の門.txt"
 #define MAP_DUNGEON_ICE "map/大氷河期.txt"
@@ -280,7 +283,7 @@ extern int player_rest_hp;   // プレイヤーの残りHP。
 extern int player_max_mp;
 extern int player_rest_mp;   // プレイヤーの残りMP。
 extern int story_progress[];
-extern int quest[];
+extern int quest_status[];
 extern int quest_kill_count[];
 extern int player_level;
 extern int player_exp;
@@ -366,5 +369,8 @@ int save(int is_open_map, char map_name[]);
 int load(void);
 int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map);
 void fputs_string(char str[], FILE* fp);
+
+// クエストを実行する。
+int quest(int quest_id);
 
 #endif /* SEMICOLON_LAB_HEADER_H */
