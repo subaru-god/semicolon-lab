@@ -1,4 +1,7 @@
 #include "header.h"
+#if defined(__unix__) || defined(__APPLE__)
+#include <sys/ioctl.h>
+#endif
 #define TILE_EMPTY  0
 #define TILE_WALL   1
 #define TILE_EVENT  2
@@ -476,16 +479,64 @@ static void use_map_item(void) {
     cls();
 }
 
+static void get_console_dimensions(int* columns, int* rows) {
+#ifdef _WIN32
+    CONSOLE_SCREEN_BUFFER_INFO info;
+    HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
+
+    if (GetConsoleScreenBufferInfo(output, &info)) {
+        *columns = info.srWindow.Right - info.srWindow.Left + 1;
+        *rows = info.srWindow.Bottom - info.srWindow.Top + 1;
+        if (*columns > 0 && *rows > 0) return;
+    }
+#elif defined(__unix__) || defined(__APPLE__)
+    struct winsize size;
+
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_col > 0 && size.ws_row > 0) {
+        *columns = size.ws_col;
+        *rows = size.ws_row;
+        return;
+    }
+#endif
+    *columns = 80;
+    *rows = 25;
+}
+
 void display_map(const Map* map) {
+    static int previous_columns = 0;
+    static int previous_rows = 0;
     int x, y, i;
+    int columns, rows, left, top, view_width, view_height;
+    int show_view_range, remaining_rows, visible_descs;
+
+    get_console_dimensions(&columns, &rows);
+    view_width = map->width < columns - 1 ? map->width : columns - 1;
+    if (view_width < 1) view_width = 1;
+    view_height = map->height;
+    show_view_range = map->width > view_width || map->height > rows - 6;
+    if (view_height > rows - 6) view_height = rows - 6;
+    if (view_height < 1) view_height = 1;
+
+    left = map->player_x - view_width / 2;
+    if (left < 0) left = 0;
+    if (left + view_width > map->width) left = map->width - view_width;
+    top = map->player_y - view_height / 2;
+    if (top < 0) top = 0;
+    if (top + view_height > map->height) top = map->height - view_height;
+
+    if (columns != previous_columns || rows != previous_rows) {
+        cls();
+        previous_columns = columns;
+        previous_rows = rows;
+    }
     set_cursor_pos(0, 0);
 
     printf("==================== MAP ====================\n");
     printf("Lv.%d  HP:%d/%d  MP:%d/%d  ATK:%d  %dG\n",
         player_level, player_rest_hp, player_max_hp, player_rest_mp, player_max_mp, sum_ap, money);
     printf("---------------------------------------------\n");
-    for (y = 0; y < map->height; y++) {
-        for (x = 0; x < map->width; x++) {
+    for (y = top; y < top + view_height; y++) {
+        for (x = left; x < left + view_width; x++) {
             if (x == map->player_x && y == map->player_y) printf("@");
             else {
                 switch (map->grid[y][x]) {
@@ -499,9 +550,17 @@ void display_map(const Map* map) {
     }
     printf("=============================================\n");
 
-    if (map->event_desc_count > 0) {
+    if (show_view_range) {
+        printf("View: x=%d-%d y=%d-%d\n", left + 1, left + view_width, top + 1, top + view_height);
+    }
+
+    remaining_rows = rows - (view_height + 5 + show_view_range);
+    visible_descs = remaining_rows - 2;
+    if (visible_descs > map->event_desc_count) visible_descs = map->event_desc_count;
+
+    if (map->event_desc_count > 0 && remaining_rows >= 3) {
         printf("--- イベント一覧 ---\n");
-        for (i = 0; i < map->event_desc_count; i++) printf("%s\n", map->event_descs[i]);
+        for (i = 0; i < visible_descs; i++) printf("%s\n", map->event_descs[i]);
         printf("--------------------\n");
     }
     printf("[W]:上 [S]:下 [A]:左 [D]:右 [Q]:道具 [E]:装備 [P]:状態・セーブ\n");

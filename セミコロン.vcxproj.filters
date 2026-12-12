@@ -21,9 +21,6 @@
     <ClCompile Include="battle.c">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="quest.c">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="sys.c">
@@ -37,8 +34,6 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <Text Include="セーブデータの形式.txt" />
     <Text Include="save_data\debug_max_save.log" />
-    <Text Include="story.txt" />
   </ItemGroup>
 </Project>
