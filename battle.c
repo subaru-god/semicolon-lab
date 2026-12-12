@@ -54,7 +54,7 @@ static int load_enemy_exp(int target_id) {
     while (fgets(line, sizeof(line), fp)) {
         line[strcspn(line, "\r\n")] = '\0';
         cursor = line;
-        for (field_index = 0; field_index < 16; field_index++) {
+        for (field_index = 0; field_index < 15; field_index++) {
             comma = strchr(cursor, ',');
             if (!comma) {
                 if (field_index == 0) id = atoi(cursor);
@@ -247,22 +247,35 @@ static int load_weapon_effect(int weapon_id, WeaponEffectData* out_wep) {
 /* à¯êî: target_id = ìGIDÅAout_enemy = ìGÉfÅ[É^ÇÃäiî[êÊ */
 static int load_enemy_info(int target_id, EnemyData* out_enemy) {
     FILE* fp = open_csv_file("ìG.csv");
-    char line[512], * token;
+    char line[512];
+    char* fields[17];
     int i;
     if (!fp) return 0;
     if (!read_csv_header(fp, "ìG.csv", line, sizeof(line))) return 0;
     while (fgets(line, sizeof(line), fp)) {
         line[strcspn(line, "\r\n")] = '\0';
-        token = strtok(line, ",");
-        if (token && atoi(token) == target_id) {
+        fields[0] = line;
+        for (i = 0; i < 17; i++) {
+            char* comma = strchr(fields[i], ',');
+            if (comma) {
+                *comma = '\0';
+                if (i + 1 < 17) fields[i + 1] = comma + 1;
+            }
+            else {
+                int j;
+                for (j = i + 1; j < 17; j++) fields[j] = "";
+                break;
+            }
+        }
+        if (atoi(fields[0]) == target_id) {
             out_enemy->id = target_id;
-            token = strtok(NULL, ","); if (token) strcpy(out_enemy->name, token);
-            token = strtok(NULL, ","); if (token) out_enemy->hp = atoi(token);
-            token = strtok(NULL, ","); if (token) out_enemy->mp = atoi(token);
-            token = strtok(NULL, ","); if (token) out_enemy->element_id = atoi(token);
+            strcpy(out_enemy->name, fields[1]);
+            out_enemy->hp = atoi(fields[2]);
+            out_enemy->mp = atoi(fields[3]);
+            out_enemy->element_id = atoi(fields[4]);
             for (i = 0; i < 4; i++) {
-                token = strtok(NULL, ","); out_enemy->skill_ids[i] = token ? atoi(token) : 0;
-                token = strtok(NULL, ","); out_enemy->skill_probs[i] = token ? (float)atof(token) : 0.0f;
+                out_enemy->skill_ids[i] = atoi(fields[5 + i * 2]);
+                out_enemy->skill_probs[i] = (float)atof(fields[6 + i * 2]);
             }
             fclose(fp); return 1;
         }
@@ -522,10 +535,6 @@ int battle(int e_id) {
     BuffStatus e_buff = { 1.0f, 0, 1.0f, 0, 1.0f, 0 };
 
     last_battle_escaped = 0;
-#ifdef _WIN32
-    FlushConsoleInputBuffer(GetStdHandle(STD_INPUT_HANDLE));
-    while (_kbhit()) (void)_getch();
-#endif
     srand((unsigned int)time(NULL));
 
     if (!load_enemy_info(e_id, &enemy)) {
@@ -646,19 +655,19 @@ int battle(int e_id) {
         player_exp += enemy.exp;
         money += enemy.gold;
         echof("åoå±íl %d Ç∆ %d G ÇälìæÅI\n", enemy.exp, enemy.gold);
-        if (quest[1] == 1 && (e_id == 1 || e_id == 7 || e_id == 13 || e_id == 28)) {
+        if (quest_status[1] == 1 && (e_id == 1 || e_id == 7 || e_id == 13 || e_id == 28)) {
             if (quest_kill_count[1] < 3) {
                 quest_kill_count[1]++;
                 echof("ÅyÉNÉGÉXÉg1ÅzÉXÉâÉCÉÄì¢î∞êî: %d / 3\n", quest_kill_count[1]);
             }
         }
-        if (quest[2] == 1 && e_id == 7) {
+        if (quest_status[2] == 1 && e_id == 7) {
             if (quest_kill_count[2] < 3) {
                 quest_kill_count[2]++;
                 echof("ÅyÉNÉGÉXÉg2ÅzâäÇÃÉXÉâÉCÉÄì¢î∞êî: %d / 3\n", quest_kill_count[2]);
             }
         }
-        if (quest[3] == 1 && e_id == 1) {
+        if (quest_status[3] == 1 && e_id == 1) {
             if (quest_kill_count[3] < 3) {
                 quest_kill_count[3]++;
                 echof("ÅyÉNÉGÉXÉg3ÅzïXÇÃÉXÉâÉCÉÄì¢î∞êî: %d / 3\n", quest_kill_count[3]);

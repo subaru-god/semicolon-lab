@@ -23,7 +23,7 @@ int player_rest_hp = 100;
 int player_max_mp = 50;
 int player_rest_mp = 50;
 int story_progress[100];
-int quest[100];
+int quest_status[100];
 int quest_kill_count[100];
 int player_level = 1;
 int player_exp = 0;
@@ -40,6 +40,7 @@ int game_finished = 0;
 #include "battle.c"
 #include "shop.c"
 #include "map.c"
+#include "quest.c"
 
 static void clear_test_log(void)
 {
@@ -243,7 +244,7 @@ static int test_mp3(void)
 static int test_map(void)
 {
     static const char* map_names[] = {
-        "サイショームラ_1.txt",
+        "サイショームラ.txt",
         "セカンドラ.txt",
         "サードリィ.txt",
         "イーヨン.txt",
@@ -254,7 +255,10 @@ static int test_map(void)
         "セカンドラからサードリィ(2 in 2) ボス討伐後.txt",
         "サードリィからイーヨン(1 in 2) .txt",
         "サードリィからイーヨン(2 in 2) .txt",
-        "イーヨンからフィファイナル.txt",
+        "イーヨンからフィファイナル(1 in 3).txt",
+        "イーヨンからフィファイナル(2 in 3).txt",
+        "イーヨンからフィファイナル(3 in 3).txt",
+        "イーヨンからフィファイナル(3 in 3)ボス討伐後.txt",
         "戦艦デュートリオン.txt",
         "地獄の門.txt",
         "大氷河期.txt",

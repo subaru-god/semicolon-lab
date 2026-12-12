@@ -147,6 +147,7 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">true</ExcludedFromBuild>
     </ClCompile>
     <ClCompile Include="main.c" />
+    <ClCompile Include="quest.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="header.h" />
@@ -158,6 +159,7 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <Text Include="save_data\debug_max_save.log" />
     <Text Include="story.txt" />
     <Text Include="セーブデータの形式.txt" />
   </ItemGroup>
