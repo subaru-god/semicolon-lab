@@ -1,5 +1,5 @@
 Automatic test log
-Timestamp: 2026-12-10 16:10:49
+Timestamp: 2026-12-14 17:13:02
 --------------------
 [INFO] automatic test session started (mode_count=1)
 [INFO] battle: checking enemy ID 20
@@ -33,7 +33,7 @@ Timestamp: 2026-12-10 16:10:49
 [INFO] map: checking イーヨン.txt
 [PASS] map: イーヨン.txt exists and is readable (26 lines)
 [INFO] map: checking フィファイナル.txt
-[PASS] map: フィファイナル.txt exists and is readable (23 lines)
+[PASS] map: フィファイナル.txt exists and is readable (25 lines)
 [INFO] map: checking サイショームラからセカンドラ.txt
 [PASS] map: サイショームラからセカンドラ.txt exists and is readable (19 lines)
 [INFO] map: checking セカンドラからサードリィ(1 in 2).txt

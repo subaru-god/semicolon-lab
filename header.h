@@ -259,15 +259,15 @@ static void configure_console_encoding(void) {
 
 /* 変数宣言 */
 extern char user_select;     // ユーザーの選択。
-extern char name[];          // プレイヤーの名前。
-extern char call_name[];     // プレイヤーの呼び名。
+extern char name[10000];     // プレイヤーの名前。
+extern char call_name[10000]; // プレイヤーの呼び名。
 extern int level_of_story;   // 選択したストーリーの難易度。
 extern int money;            // プレイヤーの所持金。
 extern int random_number;    // 汎用乱数。
 extern int random_number2;   // 予備の乱数。
 extern int cache;            // 汎用整数キャッシュ。
 extern int cache2;           // 予備の整数キャッシュ。
-extern int cache3[];         // 整数キャッシュ配列。
+extern int cache3[10000];    // 整数キャッシュ配列。
 extern char cache_str[];     // 汎用文字列キャッシュ。
 extern int result;           // 汎用の結果格納用変数。
 extern int ap;               // アクションポイント。
@@ -372,5 +372,23 @@ void fputs_string(char str[], FILE* fp);
 
 // クエストを実行する。
 int quest(int quest_id);
+void check_quest_kill(int enemy_id);
+
+typedef struct {
+    int id;
+    char name[64];
+    int hp;
+    int mp;
+    int element_id;
+    int skill_ids[4];
+    float skill_probs[4];
+    int atk;
+    int exp;
+    int gold;
+} EnemyData;
+
+int load_enemy_exp(int target_id);
+int load_enemy_info(int target_id, EnemyData* out_enemy);
+void set_cursor_visible(int visible);
 
 #endif /* SEMICOLON_LAB_HEADER_H */

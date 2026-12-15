@@ -98,7 +98,7 @@ static void clear_pending_map_input(void) {
 #endif
 }
 
-static void set_cursor_visible(int visible) {
+void set_cursor_visible(int visible) {
 #ifdef _WIN32
     CONSOLE_CURSOR_INFO cursor_info;
     HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);

@@ -27,20 +27,7 @@ typedef struct {
     int is_buff;
 } SkillData;
 
-typedef struct {
-    int id;
-    char name[64];
-    int hp;
-    int mp;
-    int element_id;
-    int skill_ids[4];
-    float skill_probs[4];
-    int atk;
-    int exp;
-    int gold;
-} EnemyData;
-
-static int load_enemy_exp(int target_id) {
+int load_enemy_exp(int target_id) {
     FILE* fp = open_csv_file("“G.csv");
     char line[512];
     char* cursor;
@@ -245,7 +232,7 @@ static int load_weapon_effect(int weapon_id, WeaponEffectData* out_wep) {
 }
 
 /* ˆø”: target_id = “GIDAout_enemy = “Gƒf[ƒ^‚ÌŠi”[æ */
-static int load_enemy_info(int target_id, EnemyData* out_enemy) {
+int load_enemy_info(int target_id, EnemyData* out_enemy) {
     FILE* fp = open_csv_file("“G.csv");
     char line[512];
     char* fields[17];
@@ -655,24 +642,7 @@ int battle(int e_id) {
         player_exp += enemy.exp;
         money += enemy.gold;
         echof("ŒoŒ±’l %d ‚Æ %d G ‚ğŠl“¾I\n", enemy.exp, enemy.gold);
-        if (quest_status[1] == 1 && (e_id == 1 || e_id == 7 || e_id == 13 || e_id == 28)) {
-            if (quest_kill_count[1] < 3) {
-                quest_kill_count[1]++;
-                echof("yƒNƒGƒXƒg1zƒXƒ‰ƒCƒ€“¢”°”: %d / 3\n", quest_kill_count[1]);
-            }
-        }
-        if (quest_status[2] == 1 && e_id == 7) {
-            if (quest_kill_count[2] < 3) {
-                quest_kill_count[2]++;
-                echof("yƒNƒGƒXƒg2z‰Š‚ÌƒXƒ‰ƒCƒ€“¢”°”: %d / 3\n", quest_kill_count[2]);
-            }
-        }
-        if (quest_status[3] == 1 && e_id == 1) {
-            if (quest_kill_count[3] < 3) {
-                quest_kill_count[3]++;
-                echof("yƒNƒGƒXƒg3z•X‚ÌƒXƒ‰ƒCƒ€“¢”°”: %d / 3\n", quest_kill_count[3]);
-            }
-        }
+        check_quest_kill(e_id);
         seek_level();
         cls();
         return 1;
