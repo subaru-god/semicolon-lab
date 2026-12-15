@@ -739,7 +739,9 @@ int quest(int quest_id) {
         return -1;
     }
 
-    return execute_quest_script(&qdata);
+    int res = execute_quest_script(&qdata);
+    auto_save(is_currently_in_map, current_active_map);
+    return res;
 }
 
 void check_quest_kill(int enemy_id) {

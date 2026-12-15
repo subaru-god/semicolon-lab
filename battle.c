@@ -644,6 +644,7 @@ int battle(int e_id) {
         echof("ŒoŒ±’l %d ‚Æ %d G ‚ğŠl“¾I\n", enemy.exp, enemy.gold);
         check_quest_kill(e_id);
         seek_level();
+        auto_save(is_currently_in_map, current_active_map);
         cls();
         return 1;
     }

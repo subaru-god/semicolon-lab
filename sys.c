@@ -447,16 +447,7 @@ static int read_int_array(FILE* fp, int values[], size_t count) {
     return 0;
 }
 
-int save(int is_open_map, char map_name[]) {
-	char str[100];
-    char path[256];
-    int path_length;
-    time_t timestamp = time(NULL);
-    struct tm* local_time = localtime(&timestamp);
-    FILE* fp;
-    if (local_time == NULL || strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S.log", local_time) == 0) {
-        return -1;
-    }
+static int ensure_save_directory(void) {
 #ifdef _WIN32
     if (GetFileAttributesA("save_data") == (DWORD)-1) {
         if (create_save_directory("save_data") != 0 && errno != EEXIST) {
@@ -470,18 +461,18 @@ int save(int is_open_map, char map_name[]) {
         return -1;
     }
 #endif
-    path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, str);
-    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+    return 0;
+}
+
+static int save_to_file(const char* path, int is_open_map, const char* map_name) {
+    FILE* fp = fopen(path, "w");
+    if (fp == NULL) {
         return -1;
     }
-    fp = fopen(path, "w");
-	if (fp == NULL) {
-		return -1;
-	}
 
-	// ï€ë∂èàóù
+    // ï€ë∂èàóù
     fputs_string(name, fp);
-	fputs_string(call_name, fp);
+    fputs_string(call_name, fp);
     fprintf(fp, "%d\n", level_of_story);
     fprintf(fp, "%d\n", player_exp);
     fprintf(fp, "%d\n", player_level);
@@ -505,7 +496,7 @@ int save(int is_open_map, char map_name[]) {
 
     if (is_open_map == 1 && map_name != NULL && map_name[0] != '\0') {
         fprintf(fp, "%d\n", is_open_map);
-        fputs_string(map_name, fp);
+        fputs_string((char*)map_name, fp);
         fprintf(fp, "0\n");
     }
     else {
@@ -521,6 +512,143 @@ int save(int is_open_map, char map_name[]) {
     }
 
     fclose(fp);
+    return 0;
+}
+
+int save(int is_open_map, char map_name[]) {
+    char str[100];
+    char path[256];
+    int path_length;
+    time_t timestamp = time(NULL);
+    struct tm* local_time = localtime(&timestamp);
+    if (local_time == NULL || strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S.log", local_time) == 0) {
+        return -1;
+    }
+    if (ensure_save_directory() != 0) {
+        return -1;
+    }
+    path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, str);
+    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+        return -1;
+    }
+    return save_to_file(path, is_open_map, map_name);
+}
+
+static int compare_strings_asc(const void* a, const void* b) {
+    const char* sa = *(const char* const*)a;
+    const char* sb = *(const char* const*)b;
+    return strcmp(sa, sb);
+}
+
+static void cleanup_old_autosaves(int max_keep) {
+    char** filenames = NULL;
+    size_t count = 0;
+    size_t capacity = 0;
+    size_t i;
+
+#ifdef _WIN32
+    WIN32_FIND_DATAA find_data;
+    HANDLE search_handle = FindFirstFileA("save_data\\autosave_*.log", &find_data);
+    if (search_handle != INVALID_HANDLE_VALUE) {
+        do {
+            if (!(find_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
+                size_t len = strlen(find_data.cFileName) + 1;
+                if (count == capacity) {
+                    size_t new_cap = capacity == 0 ? 16 : capacity * 2;
+                    char** tmp = (char**)realloc(filenames, new_cap * sizeof(*filenames));
+                    if (!tmp) break;
+                    filenames = tmp;
+                    capacity = new_cap;
+                }
+                filenames[count] = (char*)malloc(len);
+                if (filenames[count]) {
+                    memcpy(filenames[count], find_data.cFileName, len);
+                    count++;
+                }
+            }
+        } while (FindNextFileA(search_handle, &find_data));
+        FindClose(search_handle);
+    }
+#else
+    DIR* directory = opendir("save_data");
+    if (directory != NULL) {
+        struct dirent* entry;
+        while ((entry = readdir(directory)) != NULL) {
+            if (strncmp(entry->d_name, "autosave_", 9) == 0) {
+                size_t nlen = strlen(entry->d_name);
+                if (nlen >= 4 && strcmp(entry->d_name + nlen - 4, ".log") == 0) {
+                    if (count == capacity) {
+                        size_t new_cap = capacity == 0 ? 16 : capacity * 2;
+                        char** tmp = (char**)realloc(filenames, new_cap * sizeof(*filenames));
+                        if (!tmp) break;
+                        filenames = tmp;
+                        capacity = new_cap;
+                    }
+                    filenames[count] = (char*)malloc(nlen + 1);
+                    if (filenames[count]) {
+                        memcpy(filenames[count], entry->d_name, nlen + 1);
+                        count++;
+                    }
+                }
+            }
+        }
+        closedir(directory);
+    }
+#endif
+
+    if ((int)count > max_keep) {
+        qsort(filenames, count, sizeof(*filenames), compare_strings_asc);
+        for (i = 0; i < count - (size_t)max_keep; i++) {
+            char del_path[256];
+            snprintf(del_path, sizeof(del_path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, filenames[i]);
+            remove(del_path);
+        }
+    }
+    for (i = 0; i < count; i++) {
+        free(filenames[i]);
+    }
+    free(filenames);
+}
+
+int auto_save(int is_open_map, const char* map_name) {
+    char str[100];
+    char path[256];
+    int path_length;
+    int seq = 0;
+    time_t timestamp;
+    struct tm* local_time;
+    FILE* check_fp;
+
+    if (automatic_test_mode) return 0;
+    if (ensure_save_directory() != 0) return -1;
+
+    timestamp = time(NULL);
+    local_time = localtime(&timestamp);
+    if (local_time == NULL || strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S", local_time) == 0) {
+        return -1;
+    }
+
+    for (seq = 0; seq < 100; seq++) {
+        if (seq == 0) {
+            path_length = snprintf(path, sizeof(path), "save_data%sautosave_%s.log", SAVE_DIRECTORY_SEPARATOR, str);
+        } else {
+            path_length = snprintf(path, sizeof(path), "save_data%sautosave_%s_%02d.log", SAVE_DIRECTORY_SEPARATOR, str, seq);
+        }
+        if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
+            return -1;
+        }
+        check_fp = fopen(path, "r");
+        if (check_fp == NULL) {
+            break;
+        }
+        fclose(check_fp);
+    }
+
+    if (save_to_file(path, is_open_map, map_name) != 0) {
+        return -1;
+    }
+
+    cleanup_old_autosaves(5);
     return 0;
 }
 
