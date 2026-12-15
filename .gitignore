@@ -8,3 +8,7 @@ x64/
 *.tds
 *.exe
 .aider*
+*.o
+/.gitignore
+ƒZƒ~ƒRƒƒ“.vcxproj.user
+/.gitignore
