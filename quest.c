@@ -1,658 +1,773 @@
-#include "header.h"
-
-/*
- * ã‚¯ã‚¨ã‚¹ãƒˆå‡¦ç†ã‚·ã‚¹ãƒ†ãƒ  (quest.c)
- * å¤–éƒ¨JSONãƒ•ã‚¡ã‚¤ãƒ« (quest.json) ã‹ã‚‰ã‚¯ã‚¨ã‚¹ãƒˆãƒ‡ãƒ¼ã‚¿ã¨ç‹¬è‡ªã‚¹ã‚¯ãƒªãƒ—ãƒˆ(ãƒ—ãƒ­ã‚°ãƒ©ãƒ )ã‚’èª­ã¿è¾¼ã¿å®Ÿè¡Œã™ã‚‹ã€‚
- *
- * ã‚¯ã‚¨ã‚¹ãƒˆçŠ¶æ…‹ã¯ quest_status é…åˆ—ã«ä¿æŒã—ã¾ã™ã€‚
- */
-
-#ifdef quest
-#undef quest
-#endif
-
-/* =========================================================================
- * JSONå†…ã®ç‹¬è‡ªã‚¹ã‚¯ãƒªãƒ—ãƒˆ(DSL) ã‚¤ãƒ³ã‚¿ãƒ—ãƒªã‚¿
- * =========================================================================
- * quest.json ã® "script" é…åˆ—ã«è¨˜è¿°ã•ã‚ŒãŸç‹¬è‡ªã®å‘½ä»¤åˆ—ã‚’è§£é‡ˆãƒ»å®Ÿè¡Œã—ã¾ã™ã€‚
- *
- * ã€è¨˜è¿°å¯èƒ½ãªç‹¬è‡ªãƒ—ãƒ­ã‚°ãƒ©ãƒ å‘½ä»¤ä¸€è¦§ã€‘
- *   ECHO <ãƒ†ã‚­ã‚¹ãƒˆ>                 : ãƒ¡ãƒƒã‚»ãƒ¼ã‚¸è¡¨ç¤º (echof)
- *   PRINT <ãƒ†ã‚­ã‚¹ãƒˆ>                : æ”¹è¡Œä»˜ãé€šå¸¸è¡¨ç¤º (printf)
- *   CLS                             : ç”»é¢ã‚¯ãƒªã‚¢ (cls)
- *   SE <ãƒ•ã‚¡ã‚¤ãƒ«å>                 : åŠ¹æœéŸ³å†ç”Ÿ (play_se)
- *   BGM <ãƒ•ã‚¡ã‚¤ãƒ«å>                : BGMå†ç”Ÿ (play_bgm)
- *   BATTLE <æ•µID>                   : é€šå¸¸æˆ¦é—˜ (result ã«å‹æ•—æ ¼ç´)
- *   BOSS <æ•µID>                     : ãƒœã‚¹æˆ¦é—˜ (result ã«å‹æ•—æ ¼ç´)
- *   SET_STATE <çŠ¶æ…‹å€¤>              : ç¾åœ¨ã®ã‚¯ã‚¨ã‚¹ãƒˆã®é€²è¡ŒçŠ¶æ…‹(0:æœªå—æ³¨, 1:é€²è¡Œä¸­, 2:å®Œäº†)ã‚’å¤‰æ›´
- *   RESET_KILL                      : ç¾åœ¨ã®ã‚¯ã‚¨ã‚¹ãƒˆã®è¨ä¼æ•°ã‚«ã‚¦ãƒ³ãƒˆã‚’ 0 ã«ãƒªã‚»ãƒƒãƒˆ
- *   ADD_MONEY <é‡‘é¡>                : æ‰€æŒé‡‘ã‚’å¢—æ¸› (è² æ•°ã§æ¶ˆè²»)
- *   ADD_EXP <çµŒé¨“å€¤>                : çµŒé¨“å€¤ã‚’åŠ ç®—ã—ãƒ¬ãƒ™ãƒ«ã‚¢ãƒƒãƒ—åˆ¤å®š (seek_level)
- *   GIVE_ITEM <ID> <å€‹æ•°>           : ã‚¢ã‚¤ãƒ†ãƒ ã‚’ä»˜ä¸ (è² æ•°ã§æ¶ˆè²»)
- *   GIVE_WEAPON <ID>                : æ­¦å™¨ã‚’ä»˜ä¸ (can_weapon[ID] = 1)
- *   REMOVE_WEAPON <ID>              : æ­¦å™¨ã‚’å›å (è£…å‚™ä¸­ãªã‚‰ç´ æ‰‹ã«æˆ»ã™)
- *   GIVE_MAGIC <ID>                 : é­”æ³•ãƒ»ç‰¹æŠ€ã‚’ç¿’å¾— (can_magics[ID] = 1)
- *   SET_SP <ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹> <å€¤>      : story_progress[idx] = val
- *   HEAL_FULL                       : HPãƒ»MPå…¨å›å¾©
- *   ASK_ACCEPT <å—è«¾æ™‚ã‚»ãƒªãƒ•> | <æ‹’å¦æ™‚ã‚»ãƒªãƒ•>
- *                                   : ã‚¯ã‚¨ã‚¹ãƒˆå—æ³¨ç¢ºèª (yã§çŠ¶æ…‹=1ãƒ»è¨ä¼æ•°=0ã«ã—å—è«¾æ™‚ã‚»ãƒªãƒ•è¡¨ç¤º)
- *   IF_STATE <å€¤> ... ENDIF         : ç¾åœ¨ã®ã‚¯ã‚¨ã‚¹ãƒˆçŠ¶æ…‹ãŒ <å€¤> ã¨ä¸€è‡´ã™ã‚‹å ´åˆã®ã¿å®Ÿè¡Œ
- *   IF_KILL >= <æ•°> ... ELSE ... ENDIF
- *                                   : ç¾åœ¨ã®ã‚¯ã‚¨ã‚¹ãƒˆè¨ä¼æ•°ãŒ <æ•°> ä»¥ä¸Šã‹åˆ¤å®š
- *   IF_ITEM <ID> >= <æ•°> ... ELSE ... ENDIF
- *                                   : æŒ‡å®šã‚¢ã‚¤ãƒ†ãƒ ã®æ‰€æŒæ•°ãŒ <æ•°> ä»¥ä¸Šã‹åˆ¤å®š
- *   IF_WEAPON <ID> >= <æ•°> ... ELSE ... ENDIF
- *                                   : æŒ‡å®šæ­¦å™¨ã‚’æ‰€æŒã—ã¦ã„ã‚‹ã‹åˆ¤å®š
- *   IF_MONEY >= <é‡‘é¡> ... ELSE ... ENDIF
- *                                   : æ‰€æŒé‡‘ãŒ <é‡‘é¡> ä»¥ä¸Šã‹åˆ¤å®š
- *   IF_SP <idx> == <å€¤> ... ELSE ... ENDIF
- *                                   : story_progress[idx] ãŒ <å€¤> ã¨ä¸€è‡´ã™ã‚‹ã‹åˆ¤å®š
- *   IF_RESULT == <å€¤> ... ELSE ... ENDIF
- *                                   : ç›´å‰ã®æˆ¦é—˜çµæœ(result)ãŒ <å€¤> ã¨ä¸€è‡´ã™ã‚‹ã‹åˆ¤å®š
- *   END                             : ã‚¯ã‚¨ã‚¹ãƒˆã‚¹ã‚¯ãƒªãƒ—ãƒˆã®å®Ÿè¡Œã‚’å³åº§ã«çµ‚äº†
- *
- * ã€æ–‡å­—åˆ—å†…ã®å‹•çš„å¤‰æ•°å±•é–‹ã€‘
- *   {NAME}       -> ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼å (name)
- *   {CALL_NAME}  -> å‘¼ã³å (call_name)
- *   {KILL}       -> ç¾åœ¨ã®ã‚¯ã‚¨ã‚¹ãƒˆè¨ä¼æ•° (quest_kill_count[quest_id])
- *   {REM_KILL:N} -> æ®‹ã‚Šè¨ä¼æ•° (N - quest_kill_count[quest_id])
- *   {ITEM:ID}    -> æŒ‡å®šIDã®ã‚¢ã‚¤ãƒ†ãƒ æ‰€æŒæ•° (can_item[ID])
- *   {MONEY}      -> ç¾åœ¨ã®æ‰€æŒé‡‘ (money)
- * ========================================================================= */
-
-#define MAX_SCRIPT_LINES 128
-#define MAX_LINE_LEN     512
-
-typedef struct {
-    int id;
-    char title[128];
-    char client[128];
-    char description[256];
-    char condition[256];
-    char reward[256];
-    char script[MAX_SCRIPT_LINES][MAX_LINE_LEN];
-    int script_count;
-} QuestData;
-
-/* JSONæ–‡å­—åˆ—ã®ã‚¨ã‚¹ã‚±ãƒ¼ãƒ—è§£é™¤ */
-static void json_unescape(const char* src, char* dst, size_t dst_size) {
-    size_t si = 0, di = 0;
-    while (src[si] != '\0' && di + 1 < dst_size) {
-        if (src[si] == '\\' && src[si + 1] != '\0') {
-            si++;
-            switch (src[si]) {
-            case 'n':  dst[di++] = '\n'; break;
-            case 'r':  dst[di++] = '\r'; break;
-            case 't':  dst[di++] = '\t'; break;
-            case '"':  dst[di++] = '"';  break;
-            case '\\': dst[di++] = '\\'; break;
-            default:   dst[di++] = src[si]; break;
-            }
-            si++;
-        }
-        else {
-            dst[di++] = src[si++];
-        }
-    }
-    dst[di] = '\0';
-}
-
-/* JSONã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆå†…ã®æŒ‡å®šã‚­ãƒ¼(æ–‡å­—åˆ—å€¤)ã‚’æŠ½å‡º */
-static int json_extract_string(const char* obj_start, const char* obj_end, const char* key, char* out, size_t out_size) {
-    char pattern[128];
-    const char* p;
-    const char* q;
-    char raw[1024];
-    size_t len = 0;
-
-    snprintf(pattern, sizeof(pattern), "\"%s\"", key);
-    p = strstr(obj_start, pattern);
-    if (!p || p >= obj_end) return 0;
-
-    p += strlen(pattern);
-    while (p < obj_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':')) p++;
-    if (p >= obj_end || *p != '"') return 0;
-    p++; /* é–‹å§‹ã® '"' ã‚’ã‚¹ã‚­ãƒƒãƒ— */
-
-    q = p;
-    while (q < obj_end) {
-        if (*q == '\\' && (q + 1) < obj_end) {
-            if (len + 2 < sizeof(raw)) {
-                raw[len++] = *q;
-                raw[len++] = *(q + 1);
-            }
-            q += 2;
-        }
-        else if (*q == '"') {
-            break;
-        }
-        else {
-            if (len + 1 < sizeof(raw)) raw[len++] = *q;
-            q++;
-        }
-    }
-    raw[len] = '\0';
-    json_unescape(raw, out, out_size);
-    return 1;
-}
-
-/* JSONã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆå†…ã®æŒ‡å®šã‚­ãƒ¼(æ•´æ•°å€¤)ã‚’æŠ½å‡º */
-static int json_extract_int(const char* obj_start, const char* obj_end, const char* key, int* out_val) {
-    char pattern[128];
-    const char* p;
-
-    snprintf(pattern, sizeof(pattern), "\"%s\"", key);
-    p = strstr(obj_start, pattern);
-    if (!p || p >= obj_end) return 0;
-
-    p += strlen(pattern);
-    while (p < obj_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':')) p++;
-    if (p >= obj_end) return 0;
-
-    *out_val = atoi(p);
-    return 1;
-}
-
-/* JSONã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆå†…ã® "script": [ ... ] é…åˆ—ã‚’æŠ½å‡º */
-static int json_extract_script_array(const char* obj_start, const char* obj_end, QuestData* qdata) {
-    const char* p = strstr(obj_start, "\"script\"");
-    const char* arr_end;
-    char raw[MAX_LINE_LEN];
-    size_t len;
-    qdata->script_count = 0;
-
-    if (!p || p >= obj_end) return 0;
-    p = strchr(p, '[');
-    if (!p || p >= obj_end) return 0;
-    p++;
-
-    arr_end = strchr(p, ']');
-    if (!arr_end || arr_end > obj_end) return 0;
-
-    while (p < arr_end && qdata->script_count < MAX_SCRIPT_LINES) {
-        while (p < arr_end && *p != '"') p++;
-        if (p >= arr_end) break;
-        p++; /* '"' ã‚’ã‚¹ã‚­ãƒƒãƒ— */
-
-        len = 0;
-        while (p < arr_end) {
-            if (*p == '\\' && (p + 1) < arr_end) {
-                if (len + 2 < sizeof(raw)) {
-                    raw[len++] = *p;
-                    raw[len++] = *(p + 1);
-                }
-                p += 2;
-            }
-            else if (*p == '"') {
-                p++;
-                break;
-            }
-            else {
-                if (len + 1 < sizeof(raw)) raw[len++] = *p;
-                p++;
-            }
-        }
-        raw[len] = '\0';
-        json_unescape(raw, qdata->script[qdata->script_count], MAX_LINE_LEN);
-        qdata->script_count++;
-    }
-    return 1;
-}
-
-/* quest.json ã‹ã‚‰æŒ‡å®šã—ãŸ quest_id ã®ãƒ‡ãƒ¼ã‚¿ã‚’èª­ã¿è¾¼ã‚€ */
-static int load_quest_from_json(int quest_id, QuestData* out_quest) {
-    FILE* fp = fopen("quest.json", "r");
-    char* buffer;
-    long file_size;
-    const char* cursor;
-    size_t read_bytes;
-    const char* quests_key;
-
-    if (fp == NULL) {
-        log_error("QUEST", "cannot open quest.json");
-        return 0;
-    }
-
-    fseek(fp, 0, SEEK_END);
-    file_size = ftell(fp);
-    fseek(fp, 0, SEEK_SET);
-
-    if (file_size <= 0) {
-        fclose(fp);
-        return 0;
-    }
-
-    buffer = (char*)malloc((size_t)file_size + 1);
-    if (!buffer) {
-        fclose(fp);
-        return 0;
-    }
-
-    read_bytes = fread(buffer, 1, (size_t)file_size, fp);
-    buffer[read_bytes] = '\0';
-    fclose(fp);
-
-    memset(out_quest, 0, sizeof(QuestData));
-    cursor = buffer;
-
-    /* "quests" é…åˆ—å†…ã®å„ã‚ªãƒ–ã‚¸ã‚§ã‚¯ãƒˆ { ... } ã‚’èµ°æŸ» */
-    quests_key = strstr(cursor, "\"quests\"");
-    if (quests_key) cursor = quests_key;
-
-    while ((cursor = strchr(cursor, '{')) != NULL) {
-        int brace_depth = 0;
-        int in_string = 0;
-        int id = -1;
-        const char* p = cursor;
-        const char* obj_end = NULL;
-
-        while (*p != '\0') {
-            if (*p == '\\' && in_string && *(p + 1) != '\0') {
-                p += 2;
-                continue;
-            }
-            if (*p == '"') {
-                in_string = !in_string;
-            }
-            else if (!in_string) {
-                if (*p == '{') brace_depth++;
-                else if (*p == '}') {
-                    brace_depth--;
-                    if (brace_depth == 0) {
-                        obj_end = p;
-                        break;
-                    }
-                }
-            }
-            p++;
-        }
-
-        if (!obj_end) break;
-
-        id = -1;
-        if (json_extract_int(cursor, obj_end, "id", &id) && id == quest_id) {
-            out_quest->id = id;
-            json_extract_string(cursor, obj_end, "title", out_quest->title, sizeof(out_quest->title));
-            json_extract_string(cursor, obj_end, "client", out_quest->client, sizeof(out_quest->client));
-            json_extract_string(cursor, obj_end, "description", out_quest->description, sizeof(out_quest->description));
-            json_extract_string(cursor, obj_end, "condition", out_quest->condition, sizeof(out_quest->condition));
-            json_extract_string(cursor, obj_end, "reward", out_quest->reward, sizeof(out_quest->reward));
-            json_extract_script_array(cursor, obj_end, out_quest);
-            free(buffer);
-            return 1;
-        }
-        cursor = obj_end + 1;
-    }
-
-    free(buffer);
-    return 0;
-}
-
-/* ãƒ†ã‚­ã‚¹ãƒˆå†…ã®ãƒ—ãƒ¬ãƒ¼ã‚¹ãƒ›ãƒ«ãƒ€ ({KILL}, {REM_KILL:3}, {ITEM:19}, {NAME} ç­‰) ã‚’å±•é–‹ */
-static void expand_quest_variables(int quest_id, const char* src, char* dst, size_t dst_size) {
-    size_t si = 0, di = 0;
-    while (src[si] != '\0' && di + 1 < dst_size) {
-        if (src[si] == '{') {
-            const char* close = strchr(src + si, '}');
-            if (close != NULL) {
-                char token[64];
-                size_t tlen = (size_t)(close - (src + si + 1));
-                if (tlen < sizeof(token)) {
-                    char replacement[256] = "";
-                    int matched = 1;
-                    strncpy(token, src + si + 1, tlen);
-                    token[tlen] = '\0';
-
-                    if (strcmp(token, "NAME") == 0) {
-                        snprintf(replacement, sizeof(replacement), "%s", name);
-                    }
-                    else if (strcmp(token, "CALL_NAME") == 0) {
-                        snprintf(replacement, sizeof(replacement), "%s", call_name);
-                    }
-                    else if (strcmp(token, "KILL") == 0) {
-                        snprintf(replacement, sizeof(replacement), "%d", quest_kill_count[quest_id]);
-                    }
-                    else if (strncmp(token, "REM_KILL:", 9) == 0) {
-                        int target = atoi(token + 9);
-                        int rem = target - quest_kill_count[quest_id];
-                        if (rem < 0) rem = 0;
-                        snprintf(replacement, sizeof(replacement), "%d", rem);
-                    }
-                    else if (strncmp(token, "ITEM:", 5) == 0) {
-                        int item_id = atoi(token + 5);
-                        int count = (item_id >= 0 && item_id < 1000) ? can_item[item_id] : 0;
-                        snprintf(replacement, sizeof(replacement), "%d", count);
-                    }
-                    else if (strcmp(token, "MONEY") == 0) {
-                        snprintf(replacement, sizeof(replacement), "%d", money);
-                    }
-                    else {
-                        matched = 0;
-                    }
-
-                    if (matched) {
-                        size_t rlen = strlen(replacement);
-                        if (di + rlen < dst_size) {
-                            strcpy(dst + di, replacement);
-                            di += rlen;
-                        }
-                        si = (size_t)(close - src) + 1;
-                        continue;
-                    }
-                }
-            }
-        }
-        dst[di++] = src[si++];
-    }
-    dst[di] = '\0';
-}
-
-/* ç¾åœ¨ã®è¡Œä½ç½®ã‹ã‚‰å¯¾å¿œã™ã‚‹ ELSE ã¾ãŸã¯ ENDIF ã¾ã§ã‚¸ãƒ£ãƒ³ãƒ—ã™ã‚‹ */
-static int jump_to_else_or_endif(const QuestData* qdata, int current_pc, int stop_at_else) {
-    int depth = 1;
-    int pc = current_pc + 1;
-    while (pc < qdata->script_count) {
-        const char* line = qdata->script[pc];
-        while (*line == ' ' || *line == '\t') line++;
-
-        if (strncmp(line, "IF_", 3) == 0) {
-            depth++;
-        }
-        else if (strncmp(line, "ELSE", 4) == 0 && (line[4] == '\0' || line[4] == ' ')) {
-            if (depth == 1 && stop_at_else) {
-                return pc;
-            }
-        }
-        else if (strncmp(line, "ENDIF", 5) == 0) {
-            depth--;
-            if (depth == 0) {
-                return pc;
-            }
-        }
-        pc++;
-    }
-    return qdata->script_count - 1;
-}
-
-/* ã‚¯ã‚¨ã‚¹ãƒˆã®ç‹¬è‡ªãƒ—ãƒ­ã‚°ãƒ©ãƒ (ã‚¹ã‚¯ãƒªãƒ—ãƒˆ)ã‚’å®Ÿè¡Œã™ã‚‹ä»®æƒ³ãƒã‚·ãƒ³ */
-static int execute_quest_script(const QuestData* qdata) {
-    int pc = 0;
-    int quest_id = qdata->id;
-
-    while (pc < qdata->script_count) {
-        const char* raw_line = qdata->script[pc];
-        while (*raw_line == ' ' || *raw_line == '\t') raw_line++;
-
-        /* ç©ºè¡Œãƒ»ã‚³ãƒ¡ãƒ³ãƒˆè¡Œã‚¹ã‚­ãƒƒãƒ— */
-        if (*raw_line == '\0' || *raw_line == '#' || strncmp(raw_line, "//", 2) == 0) {
-            pc++;
-            continue;
-        }
-
-        /* åˆ¶å¾¡æ§‹æ–‡: ELSE / ENDIF */
-        if (strncmp(raw_line, "ELSE", 4) == 0 && (raw_line[4] == '\0' || raw_line[4] == ' ')) {
-            pc = jump_to_else_or_endif(qdata, pc, 0) + 1;
-            continue;
-        }
-        if (strncmp(raw_line, "ENDIF", 5) == 0) {
-            pc++;
-            continue;
-        }
-        if (strcmp(raw_line, "END") == 0) {
-            break;
-        }
-
-        /* æ¡ä»¶åˆ†å²: IF_STATE <val> */
-        if (strncmp(raw_line, "IF_STATE ", 9) == 0) {
-            int expected = atoi(raw_line + 9);
-            if (quest_status[quest_id] == expected) {
-                pc++;
-            }
-            else {
-                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
-            }
-            continue;
-        }
-
-        /* æ¡ä»¶åˆ†å²: IF_KILL >= <num> */
-        if (strncmp(raw_line, "IF_KILL >= ", 11) == 0) {
-            int req = atoi(raw_line + 11);
-            if (quest_kill_count[quest_id] >= req) {
-                pc++;
-            }
-            else {
-                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
-            }
-            continue;
-        }
-
-        /* æ¡ä»¶åˆ†å²: IF_ITEM <id> >= <num> */
-        if (strncmp(raw_line, "IF_ITEM ", 8) == 0) {
-            int item_id = 0, req = 0;
-            if (sscanf(raw_line + 8, "%d >= %d", &item_id, &req) == 2) {
-                int has = (item_id >= 0 && item_id < 1000) ? can_item[item_id] : 0;
-                if (has >= req) {
-                    pc++;
-                }
-                else {
-                    pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
-                }
-                continue;
-            }
-        }
-
-        /* æ¡ä»¶åˆ†å²: IF_WEAPON <id> >= <num> */
-        if (strncmp(raw_line, "IF_WEAPON ", 10) == 0) {
-            int w_id = 0, req = 0;
-            if (sscanf(raw_line + 10, "%d >= %d", &w_id, &req) == 2) {
-                int has = (w_id >= 0 && w_id < 1000) ? can_weapon[w_id] : 0;
-                if (has >= req) {
-                    pc++;
-                }
-                else {
-                    pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
-                }
-                continue;
-            }
-        }
-
-        /* æ¡ä»¶åˆ†å²: IF_MONEY >= <amount> */
-        if (strncmp(raw_line, "IF_MONEY >= ", 12) == 0) {
-            int req = atoi(raw_line + 12);
-            if (money >= req) {
-                pc++;
-            }
-            else {
-                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
-            }
-            continue;
-        }
-
-        /* æ¡ä»¶åˆ†å²: IF_SP <idx> == <val> */
-        if (strncmp(raw_line, "IF_SP ", 6) == 0) {
-            int idx = 0, val = 0;
-            if (sscanf(raw_line + 6, "%d == %d", &idx, &val) == 2) {
-                int cur = (idx >= 0 && idx < 100) ? story_progress[idx] : 0;
-                if (cur == val) {
-                    pc++;
-                }
-                else {
-                    pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
-                }
-                continue;
-            }
-        }
-
-        /* æ¡ä»¶åˆ†å²: IF_RESULT == <val> */
-        if (strncmp(raw_line, "IF_RESULT == ", 13) == 0) {
-            int val = atoi(raw_line + 13);
-            if (result == val) {
-                pc++;
-            }
-            else {
-                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
-            }
-            continue;
-        }
-
-        /* ã‚¢ã‚¯ã‚·ãƒ§ãƒ³å‘½ä»¤ */
-        if (strncmp(raw_line, "ECHO ", 5) == 0) {
-            char msg[1024];
-            expand_quest_variables(quest_id, raw_line + 5, msg, sizeof(msg));
-            echof("%s\n", msg);
-        }
-        else if (strncmp(raw_line, "PRINT ", 6) == 0) {
-            char msg[1024];
-            expand_quest_variables(quest_id, raw_line + 6, msg, sizeof(msg));
-            printf("%s\n", msg);
-        }
-        else if (strcmp(raw_line, "SHOW_INFO") == 0) {
-            printf("\nã‚¯ã‚¨ã‚¹ãƒˆNO.%d %s\n", qdata->id, qdata->title);
-            if (qdata->description[0] != '\0') printf("ã‚¯ã‚¨ã‚¹ãƒˆå†…å®¹: %s\n", qdata->description);
-            if (qdata->condition[0] != '\0')   printf("é”æˆæ¡ä»¶: %s\n", qdata->condition);
-            if (qdata->reward[0] != '\0')      printf("å ±é…¬: %s\n", qdata->reward);
-        }
-        else if (strcmp(raw_line, "CLS") == 0) {
-            cls();
-        }
-        else if (strncmp(raw_line, "SE ", 3) == 0) {
-            play_se(raw_line + 3);
-        }
-        else if (strncmp(raw_line, "BGM ", 4) == 0) {
-            play_bgm(raw_line + 4);
-        }
-        else if (strncmp(raw_line, "BATTLE ", 7) == 0) {
-            int enemy_id = atoi(raw_line + 7);
-            result = battle(enemy_id);
-        }
-        else if (strncmp(raw_line, "BOSS ", 5) == 0) {
-            int boss_id = atoi(raw_line + 5);
-            result = battle_boss(boss_id);
-        }
-        else if (strncmp(raw_line, "SET_STATE ", 10) == 0) {
-            quest_status[quest_id] = atoi(raw_line + 10);
-        }
-        else if (strcmp(raw_line, "RESET_KILL") == 0) {
-            quest_kill_count[quest_id] = 0;
-        }
-        else if (strncmp(raw_line, "ADD_MONEY ", 10) == 0) {
-            money += atoi(raw_line + 10);
-            if (money < 0) money = 0;
-        }
-        else if (strncmp(raw_line, "ADD_EXP ", 8) == 0) {
-            player_exp += atoi(raw_line + 8);
-            seek_level();
-        }
-        else if (strncmp(raw_line, "GIVE_ITEM ", 10) == 0) {
-            int item_id = 0, count = 0;
-            if (sscanf(raw_line + 10, "%d %d", &item_id, &count) == 2) {
-                if (item_id >= 0 && item_id < 1000) {
-                    can_item[item_id] += count;
-                    if (can_item[item_id] < 0) can_item[item_id] = 0;
-                }
-            }
-        }
-        else if (strncmp(raw_line, "GIVE_WEAPON ", 12) == 0) {
-            int w_id = atoi(raw_line + 12);
-            if (w_id >= 0 && w_id < 1000) {
-                can_weapon[w_id] = 1;
-            }
-        }
-        else if (strncmp(raw_line, "REMOVE_WEAPON ", 14) == 0) {
-            int w_id = atoi(raw_line + 14);
-            if (w_id >= 0 && w_id < 1000) {
-                can_weapon[w_id] = 0;
-                if (current_weapon_id == w_id) {
-                    current_weapon_id = 0;
-                    sum_ap = ap;
-                }
-            }
-        }
-        else if (strncmp(raw_line, "GIVE_MAGIC ", 11) == 0) {
-            int m_id = atoi(raw_line + 11);
-            if (m_id >= 0 && m_id < 1000) {
-                can_magics[m_id] = 1;
-            }
-        }
-        else if (strncmp(raw_line, "SET_SP ", 7) == 0) {
-            int idx = 0, val = 0;
-            if (sscanf(raw_line + 7, "%d %d", &idx, &val) == 2) {
-                if (idx >= 0 && idx < 100) {
-                    story_progress[idx] = val;
-                }
-            }
-        }
-        else if (strcmp(raw_line, "HEAL_FULL") == 0) {
-            player_rest_hp = player_max_hp;
-            player_rest_mp = player_max_mp;
-        }
-        else if (strncmp(raw_line, "ASK_ACCEPT ", 11) == 0) {
-            char buf[1024];
-            char* sep;
-            char ans;
-            strncpy(buf, raw_line + 11, sizeof(buf) - 1);
-            buf[sizeof(buf) - 1] = '\0';
-            sep = strchr(buf, '|');
-            if (sep) {
-                *sep = '\0';
-                sep++;
-                while (*sep == ' ') sep++;
-            }
-
-            do {
-                printf("Accept this quest? (y/n):");
-                if (scanf(" %c", &ans) != 1) {
-                    while (getchar() != '\n');
-                    ans = 'n';
-                }
-                else {
-                    while (getchar() != '\n');
-                }
-            } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
-
-            if (ans == 'y' || ans == 'Y') {
-                quest_status[quest_id] = 1;
-                quest_kill_count[quest_id] = 0;
-                if (buf[0] != '\0') {
-                    char msg[512];
-                    expand_quest_variables(quest_id, buf, msg, sizeof(msg));
-                    echof("%s\n", msg);
-                }
-            }
-            else {
-                if (sep && sep[0] != '\0') {
-                    char msg[512];
-                    expand_quest_variables(quest_id, sep, msg, sizeof(msg));
-                    echof("%s\n", msg);
-                }
-            }
-        }
-        else {
-            log_error("QUEST", "unknown script command in quest %d: %s", quest_id, raw_line);
-        }
-
-        pc++;
-    }
-
-    return quest_status[quest_id];
-}
-
-/* =========================================================================
- * å¤–éƒ¨å…¬é–‹é–¢æ•°: æŒ‡å®šã—ãŸ quest_id ã®ã‚¯ã‚¨ã‚¹ãƒˆã‚’å®Ÿè¡Œã™ã‚‹
- * æˆ»ã‚Šå€¤: å®Ÿè¡Œå¾Œã®ã‚¯ã‚¨ã‚¹ãƒˆçŠ¶æ…‹ (0:æœªå—æ³¨, 1:é€²è¡Œä¸­, 2:å®Œäº†, -1:ã‚¨ãƒ©ãƒ¼)
- * ========================================================================= */
-int quest(int quest_id) {
-    QuestData qdata;
-
-    if (quest_id < 0 || quest_id >= 100) {
-        log_error("QUEST", "invalid quest_id: %d", quest_id);
-        return -1;
-    }
-
-    if (!load_quest_from_json(quest_id, &qdata)) {
-        echof("ã‚¯ã‚¨ã‚¹ãƒˆãƒ‡ãƒ¼ã‚¿(ID:%d)ãŒè¦‹ã¤ã‹ã‚Šã¾ã›ã‚“ã§ã—ãŸã€‚\n", quest_id);
-        return -1;
-    }
-
-    return execute_quest_script(&qdata);
-}
+#include "header.h"
+
+/*
+ * ƒNƒGƒXƒgˆ—ƒVƒXƒeƒ€ (quest.c)
+ * ŠO•”JSONƒtƒ@ƒCƒ‹ (quest.json) ‚©‚çƒNƒGƒXƒgƒf[ƒ^‚Æ“Æ©ƒXƒNƒŠƒvƒg(ƒvƒƒOƒ‰ƒ€)‚ğ“Ç‚İ‚İÀs‚·‚éB
+ *
+ * ƒNƒGƒXƒgó‘Ô‚Í quest_status ”z—ñ‚É•Û‚µ‚Ü‚·B
+ */
+
+#ifdef quest
+#undef quest
+#endif
+
+/* =========================================================================
+ * JSON“à‚Ì“Æ©ƒXƒNƒŠƒvƒg(DSL) ƒCƒ“ƒ^ƒvƒŠƒ^
+ * =========================================================================
+ * quest.json ‚Ì "script" ”z—ñ‚É‹Lq‚³‚ê‚½“Æ©‚Ì–½—ß—ñ‚ğ‰ğßEÀs‚µ‚Ü‚·B
+ *
+ * y‹Lq‰Â”\‚È“Æ©ƒvƒƒOƒ‰ƒ€–½—ßˆê——z
+ *   ECHO <ƒeƒLƒXƒg>                 : ƒƒbƒZ[ƒW•\¦ (echof)
+ *   PRINT <ƒeƒLƒXƒg>                : ‰üs•t‚«’Êí•\¦ (printf)
+ *   CLS                             : ‰æ–ÊƒNƒŠƒA (cls)
+ *   SE <ƒtƒ@ƒCƒ‹–¼>                 : Œø‰Ê‰¹Ä¶ (play_se)
+ *   BGM <ƒtƒ@ƒCƒ‹–¼>                : BGMÄ¶ (play_bgm)
+ *   BATTLE <“GID>                   : ’Êíí“¬ (result ‚ÉŸ”sŠi”[)
+ *   BOSS <“GID>                     : ƒ{ƒXí“¬ (result ‚ÉŸ”sŠi”[)
+ *   SET_STATE <ó‘Ô’l>              : Œ»İ‚ÌƒNƒGƒXƒg‚Ìisó‘Ô(0:–¢ó’, 1:is’†, 2:Š®—¹)‚ğ•ÏX
+ *   RESET_KILL                      : Œ»İ‚ÌƒNƒGƒXƒg‚Ì“¢”°”ƒJƒEƒ“ƒg‚ğ 0 ‚ÉƒŠƒZƒbƒg
+ *   ADD_MONEY <‹àŠz>                : Š‹à‚ğ‘Œ¸ (•‰”‚ÅÁ”ï)
+ *   ADD_EXP <ŒoŒ±’l>                : ŒoŒ±’l‚ğ‰ÁZ‚µƒŒƒxƒ‹ƒAƒbƒv”»’è (seek_level)
+ *   GIVE_ITEM <ID> <ŒÂ”>           : ƒAƒCƒeƒ€‚ğ•t—^ (•‰”‚ÅÁ”ï)
+ *   GIVE_WEAPON <ID>                : •Ší‚ğ•t—^ (can_weapon[ID] = 1)
+ *   REMOVE_WEAPON <ID>              : •Ší‚ğ‰ñû (‘•”õ’†‚È‚ç‘fè‚É–ß‚·)
+ *   GIVE_MAGIC <ID>                 : –‚–@E“Á‹Z‚ğK“¾ (can_magics[ID] = 1)
+ *   SET_SP <ƒCƒ“ƒfƒbƒNƒX> <’l>      : story_progress[idx] = val
+ *   HEAL_FULL                       : HPEMP‘S‰ñ•œ
+ *   ASK_ACCEPT <ó‘øƒZƒŠƒt> | <‹‘”ÛƒZƒŠƒt>
+ *                                   : ƒNƒGƒXƒgó’Šm”F (y‚Åó‘Ô=1E“¢”°”=0‚É‚µó‘øƒZƒŠƒt•\¦)
+ *   IF_STATE <’l> ... ENDIF         : Œ»İ‚ÌƒNƒGƒXƒgó‘Ô‚ª <’l> ‚Æˆê’v‚·‚éê‡‚Ì‚İÀs
+ *   IF_KILL_REQUIRED ... ENDIF      : quest.json ‚Åİ’è‚µ‚½“¢”°”‚ğ’B¬‚µ‚½‚©”»’è
+ *   IF_KILL >= <”> ... ELSE ... ENDIF
+ *                                   : Œ»İ‚ÌƒNƒGƒXƒg“¢”°”‚ª <”> ˆÈã‚©”»’è
+ *   IF_ITEM <ID> >= <”> ... ELSE ... ENDIF
+ *                                   : w’èƒAƒCƒeƒ€‚ÌŠ”‚ª <”> ˆÈã‚©”»’è
+ *   IF_WEAPON <ID> >= <”> ... ELSE ... ENDIF
+ *                                   : w’è•Ší‚ğŠ‚µ‚Ä‚¢‚é‚©”»’è
+ *   IF_MONEY >= <‹àŠz> ... ELSE ... ENDIF
+ *                                   : Š‹à‚ª <‹àŠz> ˆÈã‚©”»’è
+ *   IF_SP <idx> == <’l> ... ELSE ... ENDIF
+ *                                   : story_progress[idx] ‚ª <’l> ‚Æˆê’v‚·‚é‚©”»’è
+ *   IF_RESULT == <’l> ... ELSE ... ENDIF
+ *                                   : ’¼‘O‚Ìí“¬Œ‹‰Ê(result)‚ª <’l> ‚Æˆê’v‚·‚é‚©”»’è
+ *   END                             : ƒNƒGƒXƒgƒXƒNƒŠƒvƒg‚ÌÀs‚ğ‘¦À‚ÉI—¹
+ *
+ * y•¶š—ñ“à‚Ì“®“I•Ï”“WŠJz
+ *   {NAME}       -> ƒvƒŒƒCƒ„[–¼ (name)
+ *   {CALL_NAME}  -> ŒÄ‚Ñ–¼ (call_name)
+ *   {KILL}       -> Œ»İ‚ÌƒNƒGƒXƒg“¢”°” (quest_kill_count[quest_id])
+ *   {KILL_REQUIRED} / {REMAINING_KILLS} -> JSONİ’è‚Ì•K—v“¢”°” / c‚è”
+ *   {REM_KILL:N} -> c‚è“¢”°” (N - quest_kill_count[quest_id])
+ *   {ITEM:ID}    -> w’èID‚ÌƒAƒCƒeƒ€Š” (can_item[ID])
+ *   {MONEY}      -> Œ»İ‚ÌŠ‹à (money)
+ * ========================================================================= */
+
+/* “¢”°ƒNƒGƒXƒg‚Í kill_requirement / kill_enemy_ids / kill_name ‚ğ quest.json ‚Éİ’è‚µ‚Ü‚·B */
+
+#define MAX_SCRIPT_LINES 128
+#define MAX_LINE_LEN     512
+#define MAX_KILL_TARGETS 32
+
+typedef struct {
+    int id;
+    char title[128];
+    char client[128];
+    char description[256];
+    char condition[256];
+    char reward[256];
+    int kill_requirement;
+    int kill_enemy_ids[MAX_KILL_TARGETS];
+    size_t kill_enemy_count;
+    char kill_name[64];
+    char script[MAX_SCRIPT_LINES][MAX_LINE_LEN];
+    int script_count;
+} QuestData;
+
+/* JSON•¶š—ñ‚ÌƒGƒXƒP[ƒv‰ğœ */
+static void json_unescape(const char* src, char* dst, size_t dst_size) {
+    size_t si = 0, di = 0;
+    while (src[si] != '\0' && di + 1 < dst_size) {
+        if (src[si] == '\\' && src[si + 1] != '\0') {
+            si++;
+            switch (src[si]) {
+            case 'n':  dst[di++] = '\n'; break;
+            case 'r':  dst[di++] = '\r'; break;
+            case 't':  dst[di++] = '\t'; break;
+            case '"':  dst[di++] = '"';  break;
+            case '\\': dst[di++] = '\\'; break;
+            default:   dst[di++] = src[si]; break;
+            }
+            si++;
+        }
+        else {
+            dst[di++] = src[si++];
+        }
+    }
+    dst[di] = '\0';
+}
+
+/* JSONƒIƒuƒWƒFƒNƒg“à‚Ìw’èƒL[(•¶š—ñ’l)‚ğ’Šo */
+static int json_extract_string(const char* obj_start, const char* obj_end, const char* key, char* out, size_t out_size) {
+    char pattern[128];
+    const char* p;
+    const char* q;
+    char raw[1024];
+    size_t len = 0;
+
+    snprintf(pattern, sizeof(pattern), "\"%s\"", key);
+    p = strstr(obj_start, pattern);
+    if (!p || p >= obj_end) return 0;
+
+    p += strlen(pattern);
+    while (p < obj_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':')) p++;
+    if (p >= obj_end || *p != '"') return 0;
+    p++; /* ŠJn‚Ì '"' ‚ğƒXƒLƒbƒv */
+
+    q = p;
+    while (q < obj_end) {
+        if (*q == '\\' && (q + 1) < obj_end) {
+            if (len + 2 < sizeof(raw)) {
+                raw[len++] = *q;
+                raw[len++] = *(q + 1);
+            }
+            q += 2;
+        }
+        else if (*q == '"') {
+            break;
+        }
+        else {
+            if (len + 1 < sizeof(raw)) raw[len++] = *q;
+            q++;
+        }
+    }
+    raw[len] = '\0';
+    json_unescape(raw, out, out_size);
+    return 1;
+}
+
+/* JSONƒIƒuƒWƒFƒNƒg“à‚Ìw’èƒL[(®”’l)‚ğ’Šo */
+static int json_extract_int(const char* obj_start, const char* obj_end, const char* key, int* out_val) {
+    char pattern[128];
+    const char* p;
+
+    snprintf(pattern, sizeof(pattern), "\"%s\"", key);
+    p = strstr(obj_start, pattern);
+    if (!p || p >= obj_end) return 0;
+
+    p += strlen(pattern);
+    while (p < obj_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':')) p++;
+    if (p >= obj_end) return 0;
+
+    *out_val = atoi(p);
+    return 1;
+}
+
+static int json_extract_int_array(const char* obj_start, const char* obj_end, const char* key,
+                                  int values[], size_t max_values, size_t* out_count) {
+    char pattern[128];
+    const char* p;
+    const char* arr_end;
+    char* value_end;
+    size_t count = 0;
+
+    snprintf(pattern, sizeof(pattern), "\"%s\"", key);
+    p = strstr(obj_start, pattern);
+    if (!p || p >= obj_end) return 0;
+
+    p += strlen(pattern);
+    while (p < obj_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':')) p++;
+    if (p >= obj_end || *p != '[') return 0;
+    arr_end = strchr(p, ']');
+    if (!arr_end || arr_end > obj_end) return 0;
+    p++;
+
+    while (p < arr_end) {
+        long value;
+        while (p < arr_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) p++;
+        if (p >= arr_end) break;
+        if (*p < '0' || *p > '9') return 0;
+        value = strtol(p, &value_end, 10);
+        if (value_end == p || value_end > arr_end || value > 2147483647L || count >= max_values) return 0;
+        values[count++] = (int)value;
+        p = value_end;
+        while (p < arr_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) p++;
+        if (p < arr_end) {
+            if (*p != ',') return 0;
+            p++;
+            while (p < arr_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) p++;
+            if (p >= arr_end) return 0;
+        }
+    }
+
+    *out_count = count;
+    return 1;
+}
+
+/* JSONƒIƒuƒWƒFƒNƒg“à‚Ì "script": [ ... ] ”z—ñ‚ğ’Šo */
+static int json_extract_script_array(const char* obj_start, const char* obj_end, QuestData* qdata) {
+    const char* p = strstr(obj_start, "\"script\"");
+    const char* arr_end;
+    char raw[MAX_LINE_LEN];
+    size_t len;
+    qdata->script_count = 0;
+
+    if (!p || p >= obj_end) return 0;
+    p = strchr(p, '[');
+    if (!p || p >= obj_end) return 0;
+    p++;
+
+    arr_end = strchr(p, ']');
+    if (!arr_end || arr_end > obj_end) return 0;
+
+    while (p < arr_end && qdata->script_count < MAX_SCRIPT_LINES) {
+        while (p < arr_end && *p != '"') p++;
+        if (p >= arr_end) break;
+        p++; /* '"' ‚ğƒXƒLƒbƒv */
+
+        len = 0;
+        while (p < arr_end) {
+            if (*p == '\\' && (p + 1) < arr_end) {
+                if (len + 2 < sizeof(raw)) {
+                    raw[len++] = *p;
+                    raw[len++] = *(p + 1);
+                }
+                p += 2;
+            }
+            else if (*p == '"') {
+                p++;
+                break;
+            }
+            else {
+                if (len + 1 < sizeof(raw)) raw[len++] = *p;
+                p++;
+            }
+        }
+        raw[len] = '\0';
+        json_unescape(raw, qdata->script[qdata->script_count], MAX_LINE_LEN);
+        qdata->script_count++;
+    }
+    return 1;
+}
+
+/* quest.json ‚©‚çw’è‚µ‚½ quest_id ‚Ìƒf[ƒ^‚ğ“Ç‚İ‚Ş */
+static int load_quest_from_json(int quest_id, QuestData* out_quest) {
+    FILE* fp = fopen("quest.json", "r");
+    char* buffer;
+    long file_size;
+    const char* cursor;
+    size_t read_bytes;
+    const char* quests_key;
+    int has_kill_requirement;
+
+    if (fp == NULL) {
+        log_error("QUEST", "cannot open quest.json");
+        return 0;
+    }
+
+    fseek(fp, 0, SEEK_END);
+    file_size = ftell(fp);
+    fseek(fp, 0, SEEK_SET);
+
+    if (file_size <= 0) {
+        fclose(fp);
+        return 0;
+    }
+
+    buffer = (char*)malloc((size_t)file_size + 1);
+    if (!buffer) {
+        fclose(fp);
+        return 0;
+    }
+
+    read_bytes = fread(buffer, 1, (size_t)file_size, fp);
+    buffer[read_bytes] = '\0';
+    fclose(fp);
+
+    memset(out_quest, 0, sizeof(QuestData));
+    cursor = buffer;
+
+    /* "quests" ”z—ñ“à‚ÌŠeƒIƒuƒWƒFƒNƒg { ... } ‚ğ‘–¸ */
+    quests_key = strstr(cursor, "\"quests\"");
+    if (quests_key) cursor = quests_key;
+
+    while ((cursor = strchr(cursor, '{')) != NULL) {
+        int brace_depth = 0;
+        int in_string = 0;
+        int id = -1;
+        const char* p = cursor;
+        const char* obj_end = NULL;
+
+        while (*p != '\0') {
+            if (*p == '\\' && in_string && *(p + 1) != '\0') {
+                p += 2;
+                continue;
+            }
+            if (*p == '"') {
+                in_string = !in_string;
+            }
+            else if (!in_string) {
+                if (*p == '{') brace_depth++;
+                else if (*p == '}') {
+                    brace_depth--;
+                    if (brace_depth == 0) {
+                        obj_end = p;
+                        break;
+                    }
+                }
+            }
+            p++;
+        }
+
+        if (!obj_end) break;
+
+        id = -1;
+        if (json_extract_int(cursor, obj_end, "id", &id) && id == quest_id) {
+            out_quest->id = id;
+            json_extract_string(cursor, obj_end, "title", out_quest->title, sizeof(out_quest->title));
+            json_extract_string(cursor, obj_end, "client", out_quest->client, sizeof(out_quest->client));
+            json_extract_string(cursor, obj_end, "description", out_quest->description, sizeof(out_quest->description));
+            json_extract_string(cursor, obj_end, "condition", out_quest->condition, sizeof(out_quest->condition));
+            json_extract_string(cursor, obj_end, "reward", out_quest->reward, sizeof(out_quest->reward));
+            has_kill_requirement = json_extract_int(cursor, obj_end, "kill_requirement", &out_quest->kill_requirement);
+            if (has_kill_requirement && out_quest->kill_requirement > 0 &&
+                (!json_extract_int_array(cursor, obj_end, "kill_enemy_ids", out_quest->kill_enemy_ids,
+                                         MAX_KILL_TARGETS, &out_quest->kill_enemy_count) ||
+                 out_quest->kill_enemy_count == 0 ||
+                 !json_extract_string(cursor, obj_end, "kill_name", out_quest->kill_name,
+                                      sizeof(out_quest->kill_name)) || out_quest->kill_name[0] == '\0')) {
+                free(buffer);
+                log_error("QUEST", "invalid kill configuration for quest %d", quest_id);
+                return 0;
+            }
+            json_extract_script_array(cursor, obj_end, out_quest);
+            free(buffer);
+            return 1;
+        }
+        cursor = obj_end + 1;
+    }
+
+    free(buffer);
+    return 0;
+}
+
+/* ƒeƒLƒXƒg“à‚ÌƒvƒŒ[ƒXƒzƒ‹ƒ_ ({KILL}, {REM_KILL:3}, {ITEM:19}, {NAME} “™) ‚ğ“WŠJ */
+static void expand_quest_variables(const QuestData* qdata, const char* src, char* dst, size_t dst_size) {
+    int quest_id = qdata->id;
+    size_t si = 0, di = 0;
+    while (src[si] != '\0' && di + 1 < dst_size) {
+        if (src[si] == '{') {
+            const char* close = strchr(src + si, '}');
+            if (close != NULL) {
+                char token[64];
+                size_t tlen = (size_t)(close - (src + si + 1));
+                if (tlen < sizeof(token)) {
+                    char replacement[256] = "";
+                    int matched = 1;
+                    strncpy(token, src + si + 1, tlen);
+                    token[tlen] = '\0';
+
+                    if (strcmp(token, "NAME") == 0) {
+                        snprintf(replacement, sizeof(replacement), "%s", name);
+                    }
+                    else if (strcmp(token, "CALL_NAME") == 0) {
+                        snprintf(replacement, sizeof(replacement), "%s", call_name);
+                    }
+                    else if (strcmp(token, "KILL") == 0) {
+                        snprintf(replacement, sizeof(replacement), "%d", quest_kill_count[quest_id]);
+                    }
+                    else if (strcmp(token, "KILL_REQUIRED") == 0) {
+                        snprintf(replacement, sizeof(replacement), "%d", qdata->kill_requirement);
+                    }
+                    else if (strcmp(token, "REMAINING_KILLS") == 0) {
+                        int remaining = qdata->kill_requirement - quest_kill_count[quest_id];
+                        if (remaining < 0) remaining = 0;
+                        snprintf(replacement, sizeof(replacement), "%d", remaining);
+                    }
+                    else if (strncmp(token, "REM_KILL:", 9) == 0) {
+                        int target = atoi(token + 9);
+                        int rem = target - quest_kill_count[quest_id];
+                        if (rem < 0) rem = 0;
+                        snprintf(replacement, sizeof(replacement), "%d", rem);
+                    }
+                    else if (strncmp(token, "ITEM:", 5) == 0) {
+                        int item_id = atoi(token + 5);
+                        int count = (item_id >= 0 && item_id < 1000) ? can_item[item_id] : 0;
+                        snprintf(replacement, sizeof(replacement), "%d", count);
+                    }
+                    else if (strcmp(token, "MONEY") == 0) {
+                        snprintf(replacement, sizeof(replacement), "%d", money);
+                    }
+                    else {
+                        matched = 0;
+                    }
+
+                    if (matched) {
+                        size_t rlen = strlen(replacement);
+                        if (di + rlen < dst_size) {
+                            strcpy(dst + di, replacement);
+                            di += rlen;
+                        }
+                        si = (size_t)(close - src) + 1;
+                        continue;
+                    }
+                }
+            }
+        }
+        dst[di++] = src[si++];
+    }
+    dst[di] = '\0';
+}
+
+/* Œ»İ‚ÌsˆÊ’u‚©‚ç‘Î‰‚·‚é ELSE ‚Ü‚½‚Í ENDIF ‚Ü‚ÅƒWƒƒƒ“ƒv‚·‚é */
+static int jump_to_else_or_endif(const QuestData* qdata, int current_pc, int stop_at_else) {
+    int depth = 1;
+    int pc = current_pc + 1;
+    while (pc < qdata->script_count) {
+        const char* line = qdata->script[pc];
+        while (*line == ' ' || *line == '\t') line++;
+
+        if (strncmp(line, "IF_", 3) == 0) {
+            depth++;
+        }
+        else if (strncmp(line, "ELSE", 4) == 0 && (line[4] == '\0' || line[4] == ' ')) {
+            if (depth == 1 && stop_at_else) {
+                return pc;
+            }
+        }
+        else if (strncmp(line, "ENDIF", 5) == 0) {
+            depth--;
+            if (depth == 0) {
+                return pc;
+            }
+        }
+        pc++;
+    }
+    return qdata->script_count - 1;
+}
+
+/* ƒNƒGƒXƒg‚Ì“Æ©ƒvƒƒOƒ‰ƒ€(ƒXƒNƒŠƒvƒg)‚ğÀs‚·‚é‰¼‘zƒ}ƒVƒ“ */
+static int execute_quest_script(const QuestData* qdata) {
+    int pc = 0;
+    int quest_id = qdata->id;
+
+    while (pc < qdata->script_count) {
+        const char* raw_line = qdata->script[pc];
+        while (*raw_line == ' ' || *raw_line == '\t') raw_line++;
+
+        /* ‹ósEƒRƒƒ“ƒgsƒXƒLƒbƒv */
+        if (*raw_line == '\0' || *raw_line == '#' || strncmp(raw_line, "//", 2) == 0) {
+            pc++;
+            continue;
+        }
+
+        /* §Œä\•¶: ELSE / ENDIF */
+        if (strncmp(raw_line, "ELSE", 4) == 0 && (raw_line[4] == '\0' || raw_line[4] == ' ')) {
+            pc = jump_to_else_or_endif(qdata, pc, 0) + 1;
+            continue;
+        }
+        if (strncmp(raw_line, "ENDIF", 5) == 0) {
+            pc++;
+            continue;
+        }
+        if (strcmp(raw_line, "END") == 0) {
+            break;
+        }
+
+        if (strcmp(raw_line, "IF_KILL_REQUIRED") == 0) {
+            if (quest_kill_count[quest_id] >= qdata->kill_requirement) {
+                pc++;
+            }
+            else {
+                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
+            }
+            continue;
+        }
+
+        /* ğŒ•ªŠò: IF_STATE <val> */
+        if (strncmp(raw_line, "IF_STATE ", 9) == 0) {
+            int expected = atoi(raw_line + 9);
+            if (quest_status[quest_id] == expected) {
+                pc++;
+            }
+            else {
+                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
+            }
+            continue;
+        }
+
+        /* ğŒ•ªŠò: IF_KILL >= <num> */
+        if (strncmp(raw_line, "IF_KILL >= ", 11) == 0) {
+            int req = atoi(raw_line + 11);
+            if (quest_kill_count[quest_id] >= req) {
+                pc++;
+            }
+            else {
+                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
+            }
+            continue;
+        }
+
+        /* ğŒ•ªŠò: IF_ITEM <id> >= <num> */
+        if (strncmp(raw_line, "IF_ITEM ", 8) == 0) {
+            int item_id = 0, req = 0;
+            if (sscanf(raw_line + 8, "%d >= %d", &item_id, &req) == 2) {
+                int has = (item_id >= 0 && item_id < 1000) ? can_item[item_id] : 0;
+                if (has >= req) {
+                    pc++;
+                }
+                else {
+                    pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
+                }
+                continue;
+            }
+        }
+
+        /* ğŒ•ªŠò: IF_WEAPON <id> >= <num> */
+        if (strncmp(raw_line, "IF_WEAPON ", 10) == 0) {
+            int w_id = 0, req = 0;
+            if (sscanf(raw_line + 10, "%d >= %d", &w_id, &req) == 2) {
+                int has = (w_id >= 0 && w_id < 1000) ? can_weapon[w_id] : 0;
+                if (has >= req) {
+                    pc++;
+                }
+                else {
+                    pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
+                }
+                continue;
+            }
+        }
+
+        /* ğŒ•ªŠò: IF_MONEY >= <amount> */
+        if (strncmp(raw_line, "IF_MONEY >= ", 12) == 0) {
+            int req = atoi(raw_line + 12);
+            if (money >= req) {
+                pc++;
+            }
+            else {
+                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
+            }
+            continue;
+        }
+
+        /* ğŒ•ªŠò: IF_SP <idx> == <val> */
+        if (strncmp(raw_line, "IF_SP ", 6) == 0) {
+            int idx = 0, val = 0;
+            if (sscanf(raw_line + 6, "%d == %d", &idx, &val) == 2) {
+                int cur = (idx >= 0 && idx < 100) ? story_progress[idx] : 0;
+                if (cur == val) {
+                    pc++;
+                }
+                else {
+                    pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
+                }
+                continue;
+            }
+        }
+
+        /* ğŒ•ªŠò: IF_RESULT == <val> */
+        if (strncmp(raw_line, "IF_RESULT == ", 13) == 0) {
+            int val = atoi(raw_line + 13);
+            if (result == val) {
+                pc++;
+            }
+            else {
+                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
+            }
+            continue;
+        }
+
+        /* ƒAƒNƒVƒ‡ƒ“–½—ß */
+        if (strncmp(raw_line, "ECHO ", 5) == 0) {
+            char msg[1024];
+            expand_quest_variables(qdata, raw_line + 5, msg, sizeof(msg));
+            echof("%s\n", msg);
+        }
+        else if (strncmp(raw_line, "PRINT ", 6) == 0) {
+            char msg[1024];
+            expand_quest_variables(qdata, raw_line + 6, msg, sizeof(msg));
+            printf("%s\n", msg);
+        }
+        else if (strcmp(raw_line, "SHOW_INFO") == 0) {
+            char condition[256];
+            printf("\nƒNƒGƒXƒgNO.%d %s\n", qdata->id, qdata->title);
+            if (qdata->description[0] != '\0') printf("ƒNƒGƒXƒg“à—e: %s\n", qdata->description);
+            if (qdata->condition[0] != '\0') {
+                expand_quest_variables(qdata, qdata->condition, condition, sizeof(condition));
+                printf("’B¬ğŒ: %s\n", condition);
+            }
+            if (qdata->reward[0] != '\0')      printf("•ñV: %s\n", qdata->reward);
+        }
+        else if (strcmp(raw_line, "CLS") == 0) {
+            cls();
+        }
+        else if (strncmp(raw_line, "SE ", 3) == 0) {
+            play_se(raw_line + 3);
+        }
+        else if (strncmp(raw_line, "BGM ", 4) == 0) {
+            play_bgm(raw_line + 4);
+        }
+        else if (strncmp(raw_line, "BATTLE ", 7) == 0) {
+            int enemy_id = atoi(raw_line + 7);
+            result = battle(enemy_id);
+        }
+        else if (strncmp(raw_line, "BOSS ", 5) == 0) {
+            int boss_id = atoi(raw_line + 5);
+            result = battle_boss(boss_id);
+        }
+        else if (strncmp(raw_line, "SET_STATE ", 10) == 0) {
+            quest_status[quest_id] = atoi(raw_line + 10);
+        }
+        else if (strcmp(raw_line, "RESET_KILL") == 0) {
+            quest_kill_count[quest_id] = 0;
+        }
+        else if (strncmp(raw_line, "ADD_MONEY ", 10) == 0) {
+            money += atoi(raw_line + 10);
+            if (money < 0) money = 0;
+        }
+        else if (strncmp(raw_line, "ADD_EXP ", 8) == 0) {
+            player_exp += atoi(raw_line + 8);
+            seek_level();
+        }
+        else if (strncmp(raw_line, "GIVE_ITEM ", 10) == 0) {
+            int item_id = 0, count = 0;
+            if (sscanf(raw_line + 10, "%d %d", &item_id, &count) == 2) {
+                if (item_id >= 0 && item_id < 1000) {
+                    can_item[item_id] += count;
+                    if (can_item[item_id] < 0) can_item[item_id] = 0;
+                }
+            }
+        }
+        else if (strncmp(raw_line, "GIVE_WEAPON ", 12) == 0) {
+            int w_id = atoi(raw_line + 12);
+            if (w_id >= 0 && w_id < 1000) {
+                can_weapon[w_id] = 1;
+            }
+        }
+        else if (strncmp(raw_line, "REMOVE_WEAPON ", 14) == 0) {
+            int w_id = atoi(raw_line + 14);
+            if (w_id >= 0 && w_id < 1000) {
+                can_weapon[w_id] = 0;
+                if (current_weapon_id == w_id) {
+                    current_weapon_id = 0;
+                    sum_ap = ap;
+                }
+            }
+        }
+        else if (strncmp(raw_line, "GIVE_MAGIC ", 11) == 0) {
+            int m_id = atoi(raw_line + 11);
+            if (m_id >= 0 && m_id < 1000) {
+                can_magics[m_id] = 1;
+            }
+        }
+        else if (strncmp(raw_line, "SET_SP ", 7) == 0) {
+            int idx = 0, val = 0;
+            if (sscanf(raw_line + 7, "%d %d", &idx, &val) == 2) {
+                if (idx >= 0 && idx < 100) {
+                    story_progress[idx] = val;
+                }
+            }
+        }
+        else if (strcmp(raw_line, "HEAL_FULL") == 0) {
+            player_rest_hp = player_max_hp;
+            player_rest_mp = player_max_mp;
+        }
+        else if (strncmp(raw_line, "ASK_ACCEPT ", 11) == 0) {
+            char buf[1024];
+            char* sep;
+            char ans;
+            strncpy(buf, raw_line + 11, sizeof(buf) - 1);
+            buf[sizeof(buf) - 1] = '\0';
+            sep = strchr(buf, '|');
+            if (sep) {
+                *sep = '\0';
+                sep++;
+                while (*sep == ' ') sep++;
+            }
+
+            do {
+                printf("‚±‚ÌƒNƒGƒXƒg‚ğó‚¯‚Ü‚·‚©H (y/n):");
+                if (scanf(" %c", &ans) != 1) {
+                    while (getchar() != '\n');
+                    ans = 'n';
+                }
+                else {
+                    while (getchar() != '\n');
+                }
+            } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
+
+            if (ans == 'y' || ans == 'Y') {
+                quest_status[quest_id] = 1;
+                quest_kill_count[quest_id] = 0;
+                if (buf[0] != '\0') {
+                    char msg[512];
+                    expand_quest_variables(qdata, buf, msg, sizeof(msg));
+                    echof("%s\n", msg);
+                }
+            }
+            else {
+                if (sep && sep[0] != '\0') {
+                    char msg[512];
+                    expand_quest_variables(qdata, sep, msg, sizeof(msg));
+                    echof("%s\n", msg);
+                }
+            }
+        }
+        else {
+            log_error("QUEST", "unknown script command in quest %d: %s", quest_id, raw_line);
+        }
+
+        pc++;
+    }
+
+    return quest_status[quest_id];
+}
+
+/* =========================================================================
+ * ŠO•”ŒöŠJŠÖ”: w’è‚µ‚½ quest_id ‚ÌƒNƒGƒXƒg‚ğÀs‚·‚é
+ * –ß‚è’l: ÀsŒã‚ÌƒNƒGƒXƒgó‘Ô (0:–¢ó’, 1:is’†, 2:Š®—¹, -1:ƒGƒ‰[)
+ * ========================================================================= */
+int quest(int quest_id) {
+    QuestData qdata;
+
+    if (quest_id < 0 || quest_id >= 100) {
+        log_error("QUEST", "invalid quest_id: %d", quest_id);
+        return -1;
+    }
+
+    if (!load_quest_from_json(quest_id, &qdata)) {
+        echof("ƒNƒGƒXƒgƒf[ƒ^(ID:%d)‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñ‚Å‚µ‚½B\n", quest_id);
+        return -1;
+    }
+
+    int res = execute_quest_script(&qdata);
+    auto_save(is_currently_in_map, current_active_map);
+    return res;
+}
+
+void check_quest_kill(int enemy_id) {
+    int quest_id;
+
+    for (quest_id = 0; quest_id < 100; quest_id++) {
+        QuestData qdata;
+        size_t i;
+        int target_matches = 0;
+
+        if (quest_status[quest_id] != 1) continue;
+        if (!load_quest_from_json(quest_id, &qdata)) continue;
+        if (qdata.kill_requirement <= 0 || qdata.kill_name[0] == '\0' ||
+            quest_kill_count[quest_id] >= qdata.kill_requirement) continue;
+
+        for (i = 0; i < qdata.kill_enemy_count; i++) {
+            if (qdata.kill_enemy_ids[i] == enemy_id) {
+                target_matches = 1;
+                break;
+            }
+        }
+
+        if (target_matches) {
+            quest_kill_count[quest_id]++;
+            echof("%s“¢”°”%d/%d\n", qdata.kill_name,
+                  quest_kill_count[quest_id], qdata.kill_requirement);
+        }
+    }
+}

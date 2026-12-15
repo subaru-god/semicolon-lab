@@ -259,15 +259,15 @@ static void configure_console_encoding(void) {
 
 /* 変数宣言 */
 extern char user_select;     // ユーザーの選択。
-extern char name[];          // プレイヤーの名前。
-extern char call_name[];     // プレイヤーの呼び名。
+extern char name[10000];     // プレイヤーの名前。
+extern char call_name[10000]; // プレイヤーの呼び名。
 extern int level_of_story;   // 選択したストーリーの難易度。
 extern int money;            // プレイヤーの所持金。
 extern int random_number;    // 汎用乱数。
 extern int random_number2;   // 予備の乱数。
 extern int cache;            // 汎用整数キャッシュ。
 extern int cache2;           // 予備の整数キャッシュ。
-extern int cache3[];         // 整数キャッシュ配列。
+extern int cache3[10000];    // 整数キャッシュ配列。
 extern char cache_str[];     // 汎用文字列キャッシュ。
 extern int result;           // 汎用の結果格納用変数。
 extern int ap;               // アクションポイント。
@@ -288,6 +288,8 @@ extern int quest_kill_count[];
 extern int player_level;
 extern int player_exp;
 extern int automatic_test_mode;
+extern char current_active_map[128];
+extern int is_currently_in_map;
 extern int battle_no_escape;
 extern int last_battle_escaped;
 extern int game_finished;
@@ -366,11 +368,30 @@ void play_true_ending(void);
 void enter_map_by_name(const char* map_name, int spawn_id);
 int battle_boss(int e_id);
 int save(int is_open_map, char map_name[]);
+int auto_save(int is_open_map, const char* map_name);
 int load(void);
 int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map);
 void fputs_string(char str[], FILE* fp);
 
 // クエストを実行する。
 int quest(int quest_id);
+void check_quest_kill(int enemy_id);
+
+typedef struct {
+    int id;
+    char name[64];
+    int hp;
+    int mp;
+    int element_id;
+    int skill_ids[4];
+    float skill_probs[4];
+    int atk;
+    int exp;
+    int gold;
+} EnemyData;
+
+int load_enemy_exp(int target_id);
+int load_enemy_info(int target_id, EnemyData* out_enemy);
+void set_cursor_visible(int visible);
 
 #endif /* SEMICOLON_LAB_HEADER_H */

@@ -98,7 +98,7 @@ static void clear_pending_map_input(void) {
 #endif
 }
 
-static void set_cursor_visible(int visible) {
+void set_cursor_visible(int visible) {
 #ifdef _WIN32
     CONSOLE_CURSOR_INFO cursor_info;
     HANDLE console = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -1456,6 +1456,11 @@ static void start_map_mode_single(const char* filename, int spawn_id, int has_en
         if (!load_map_from_file(&map, filename, spawn_id)) { getchar(); return; }
     }
 
+    is_currently_in_map = 1;
+    strncpy(current_active_map, map.current_map_name, sizeof(current_active_map) - 1);
+    current_active_map[sizeof(current_active_map) - 1] = '\0';
+    auto_save(1, current_active_map);
+
     while (1) {
         set_cursor_visible(0);
         display_map(&map);
@@ -1463,6 +1468,7 @@ static void start_map_mode_single(const char* filename, int spawn_id, int has_en
         if (!move_player(&map, key, has_enemy, enemy_ids, enemy_count, encounter_rate)) break;
     }
 
+    is_currently_in_map = 0;
     set_cursor_visible(1);
     free_map(&map);
     cls();
