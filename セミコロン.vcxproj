@@ -155,12 +155,6 @@
   <ItemGroup>
     <ClInclude Include="header.h" />
   </ItemGroup>
-  <ItemGroup>
-    <Text Include="save_data\debug_max_save.log" />
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="save_data\debug_max_save.log" />
-  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>

@@ -1,45 +1,45 @@
-#pragma once //削除可能
+#pragma once // 削除可能
 
-//重複してインクルードされるのを防ぐためのヘッダガード
+// 重複してインクルードされるのを防ぐためのヘッダガード
 #ifndef SEMICOLON_LAB_HEADER_H
 #define SEMICOLON_LAB_HEADER_H
 
-#include <stdio.h>
-#include <time.h>
-#include <stdlib.h>
-#include <stdarg.h>
-#include <string.h>
 #include <errno.h>
 #include <math.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
 
 #if defined(__unix__) || defined(__APPLE__)
-    #include <iconv.h>
+#include <iconv.h>
 #endif
-    #include <stdio.h>
-    #include <time.h>
-    #include <stdlib.h>
-    #include <stdarg.h>
-    #include <string.h>
-    #include <errno.h>
+#include <errno.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
 #if defined(__unix__) || defined(__APPLE__)
-    #include <iconv.h>
+#include <iconv.h>
 #endif
 
 #ifdef _WIN32
-    #include <windows.h>
-    #include <mmsystem.h>
-    #include <conio.h>
+#include <conio.h>
+#include <mmsystem.h>
+#include <windows.h>
 #elif defined(__unix__) || defined(__APPLE__) || defined(__linux__)
-    #include <unistd.h>
-    #include <termios.h>
-    #define Sleep(ms) usleep((ms) * 1000)
+#include <termios.h>
+#include <unistd.h>
+#define Sleep(ms) usleep((ms) * 1000)
 #else
-    #error "Unsupported platform"
+#error "Unsupported platform"
 #endif
 
 #if defined(_WIN32) && defined(_MSC_VER)
-    // MSVCでビルドする場合はWindowsのマルチメディアライブラリをリンクする。
-    #pragma comment(lib, "winmm.lib")
+// MSVCでビルドする場合はWindowsのマルチメディアライブラリをリンクする。
+#pragma comment(lib, "winmm.lib")
 #endif
 
 #define MAP_FIRST_TOWN "map/サイショームラ.txt"
@@ -89,9 +89,8 @@
 #define SP_TREASURE_HELL 21
 #define SP_TREASURE_ICE 22
 
-
 /* 引数: path = ファイルパス、mode = fopenのモード
- * WindowsではCP932、Linux/macOSではUTF-8でファイルを開く。 
+ * WindowsではCP932、Linux/macOSではUTF-8でファイルを開く。
  */
 static void log_error(const char* category, const char* format, ...) {
     FILE* fp;
@@ -101,12 +100,15 @@ static void log_error(const char* category, const char* format, ...) {
     va_list args;
 
     fp = fopen("error.log", "a");
-    if (fp == NULL) return;
+    if (fp == NULL)
+        return;
 
     now = time(NULL);
     local_time = localtime(&now);
-    if (local_time != NULL) strftime(timestamp, sizeof(timestamp), "%Y-%m-%d %H:%M:%S", local_time);
-    else strcpy(timestamp, "unknown-time");
+    if (local_time != NULL)
+        strftime(timestamp, sizeof(timestamp), "%Y-%m-%d %H:%M:%S", local_time);
+    else
+        strcpy(timestamp, "unknown-time");
 
     fprintf(fp, "[%s] [%s] ", timestamp, category != NULL ? category : "GENERAL");
     va_start(args, format);
@@ -124,70 +126,68 @@ static FILE* project_fopen(const char* path, const char* mode) {
     const char* open_path = path;
     size_t path_len = strlen(path);
 
-    if (path_len >= 4 && strcmp(path + path_len - 4, ".csv") == 0 &&
-        strncmp(path, "csv/", 4) != 0 && strncmp(path, "csv\\", 4) != 0) {
+    if (path_len >= 4 && strcmp(path + path_len - 4, ".csv") == 0 && strncmp(path, "csv/", 4) != 0 &&
+        strncmp(path, "csv\\", 4) != 0) {
         snprintf(resolved_path, sizeof(resolved_path), "csv/%s", path);
         open_path = resolved_path;
-    }
-    else if (path_len >= 4 && strcmp(path + path_len - 4, ".mp3") == 0 &&
-             strncmp(path, "audio/", 6) != 0 && strncmp(path, "audio\\", 6) != 0) {
+    } else if (path_len >= 4 && strcmp(path + path_len - 4, ".mp3") == 0 && strncmp(path, "audio/", 6) != 0 &&
+               strncmp(path, "audio\\", 6) != 0) {
         snprintf(resolved_path, sizeof(resolved_path), "audio/%s", path);
         open_path = resolved_path;
-    }
-    else if (path_len >= 4 && strcmp(path + path_len - 4, ".txt") == 0) {
+    } else if (path_len >= 4 && strcmp(path + path_len - 4, ".txt") == 0) {
         if (strncmp(path, "map_data/", 9) == 0) {
             snprintf(resolved_path, sizeof(resolved_path), "map/%s", path + 9);
             open_path = resolved_path;
-        }
-        else if (strncmp(path, "map_data\\", 9) == 0) {
+        } else if (strncmp(path, "map_data\\", 9) == 0) {
             snprintf(resolved_path, sizeof(resolved_path), "map/%s", path + 9);
             open_path = resolved_path;
-        }
-        else if (strncmp(path, "map/", 4) != 0 && strncmp(path, "map\\", 4) != 0) {
+        } else if (strncmp(path, "map/", 4) != 0 && strncmp(path, "map\\", 4) != 0) {
             snprintf(resolved_path, sizeof(resolved_path), "map/%s", path);
             open_path = resolved_path;
         }
     }
 
-    #if defined(__unix__) || defined(__APPLE__)
-        iconv_t converter = iconv_open("UTF-8", "CP932");
-        char utf8_path[4096];
-        char* input = (char*)open_path;
-        char* output = utf8_path;
-        size_t input_left = strlen(open_path);
-        size_t output_left = sizeof(utf8_path) - 1;
+#if defined(__unix__) || defined(__APPLE__)
+    iconv_t converter = iconv_open("UTF-8", "CP932");
+    char utf8_path[4096];
+    char* input = (char*)open_path;
+    char* output = utf8_path;
+    size_t input_left = strlen(open_path);
+    size_t output_left = sizeof(utf8_path) - 1;
 
-        if (converter == (iconv_t)-1) {
-            log_error("FILE", "iconv_open failed");
-            perror("iconv_open");
-            return NULL;
-        }
-    
-        if (iconv(converter, &input, &input_left, &output, &output_left) == (size_t)-1) {
-            int saved_errno = errno;
-            iconv_close(converter);
-            errno = saved_errno;
-            log_error("FILE", "CP932 path conversion failed: %s", strerror(errno));
-            perror("CP932 path conversion");
-            return NULL;
-        }
+    if (converter == (iconv_t)-1) {
+        log_error("FILE", "iconv_open failed");
+        perror("iconv_open");
+        return NULL;
+    }
 
-        *output = '\0';
+    if (iconv(converter, &input, &input_left, &output, &output_left) == (size_t)-1) {
+        int saved_errno = errno;
         iconv_close(converter);
-        FILE* fp = fopen(utf8_path, mode);
-        if (fp == NULL && open_path != path) {
-            fp = fopen(path, mode);
-        }
-        if (fp == NULL) report_file_open_error(open_path);
-        return fp;
-    #else
-        fp = fopen(open_path, mode);
-        if (fp == NULL && open_path != path) {
-            fp = fopen(path, mode);
-        }
-        if (fp == NULL) report_file_open_error(open_path);
-        return fp;
-    #endif
+        errno = saved_errno;
+        log_error("FILE", "CP932 path conversion failed: %s", strerror(errno));
+        perror("CP932 path conversion");
+        return NULL;
+    }
+
+    *output = '\0';
+    iconv_close(converter);
+    FILE* fp = fopen(utf8_path, mode);
+    if (fp == NULL && open_path != path) {
+        fp = fopen(path, mode);
+    }
+    if (fp == NULL)
+        report_file_open_error(open_path);
+    return fp;
+#else
+    fp = fopen(open_path, mode);
+    if (fp == NULL && open_path != path) {
+        fp = fopen(path, mode);
+    }
+    if (fp == NULL)
+        report_file_open_error(open_path);
+    return fp;
+#endif
 }
 
 /* Windowsではfopenをproject_fopenに置き換える */
@@ -195,7 +195,8 @@ static FILE* project_fopen(const char* path, const char* mode) {
 
 static void report_file_open_error(const char* path) {
     static char last_path[4096];
-    if (strcmp(last_path, path) == 0) return;
+    if (strcmp(last_path, path) == 0)
+        return;
     strncpy(last_path, path, sizeof(last_path) - 1);
     last_path[sizeof(last_path) - 1] = '\0';
     fprintf(stderr, "[FILE ERROR] cannot open %s: %s\n", path, strerror(errno));
@@ -210,7 +211,8 @@ static void report_csv_error(const char* path, const char* detail) {
 
     snprintf(message, sizeof(message), "%s: %s", path, detail);
     for (i = 0; i < reported_count; i++) {
-        if (strcmp(reported[i], message) == 0) return;
+        if (strcmp(reported[i], message) == 0)
+            return;
     }
     if (reported_count < 32) {
         strncpy(reported[reported_count], message, sizeof(reported[reported_count]) - 1);
@@ -224,7 +226,8 @@ static void report_csv_error(const char* path, const char* detail) {
 static FILE* open_csv_file(const char* path) {
     FILE* fp = project_fopen(path, "r");
     int first_char;
-    if (fp == NULL) return NULL;
+    if (fp == NULL)
+        return NULL;
     first_char = fgetc(fp);
     if (first_char == EOF) {
         report_csv_error(path, "file is empty or unreadable");
@@ -245,43 +248,44 @@ static int read_csv_header(FILE* fp, const char* path, char* line, size_t line_s
 }
 
 static void report_csv_read_error(FILE* fp, const char* path) {
-    if (ferror(fp)) report_csv_error(path, "read error");
+    if (ferror(fp))
+        report_csv_error(path, "read error");
 }
 
 /* コンソールの文字コードを設定する。
    WindowsではCP932、Linux/macOSではUTF-8を使用する。 */
 static void configure_console_encoding(void) {
-    #ifdef _WIN32
-        SetConsoleCP(932);
-        SetConsoleOutputCP(932);
-    #endif
+#ifdef _WIN32
+    SetConsoleCP(932);
+    SetConsoleOutputCP(932);
+#endif
 }
 
 /* 変数宣言 */
-extern char user_select;     // ユーザーの選択。
-extern char name[10000];     // プレイヤーの名前。
+extern char user_select;      // ユーザーの選択。
+extern char name[10000];      // プレイヤーの名前。
 extern char call_name[10000]; // プレイヤーの呼び名。
-extern int level_of_story;   // 選択したストーリーの難易度。
-extern int money;            // プレイヤーの所持金。
-extern int random_number;    // 汎用乱数。
-extern int random_number2;   // 予備の乱数。
-extern int cache;            // 汎用整数キャッシュ。
-extern int cache2;           // 予備の整数キャッシュ。
-extern int cache3[10000];    // 整数キャッシュ配列。
-extern char cache_str[];     // 汎用文字列キャッシュ。
-extern int result;           // 汎用の結果格納用変数。
-extern int ap;               // アクションポイント。
-extern int sum_ap;           // アクションポイントの合計。
-extern int m_ap;             // 現在の最大アクションポイント。
-extern int m_sum_ap;         // 最大アクションポイントの合計。
-extern int current_weapon_id;// 現在装備している武器のID。
-extern int can_magics[];     // 習得済み魔法のフラグ。
-extern int can_weapon[];     // 使用可能な武器のフラグ。
-extern int can_item[];       // 使用可能なアイテムのフラグ。
-extern int player_max_hp;        // プレイヤーの最大HP。
-extern int player_rest_hp;   // プレイヤーの残りHP。
+extern int level_of_story;    // 選択したストーリーの難易度。
+extern int money;             // プレイヤーの所持金。
+extern int random_number;     // 汎用乱数。
+extern int random_number2;    // 予備の乱数。
+extern int cache;             // 汎用整数キャッシュ。
+extern int cache2;            // 予備の整数キャッシュ。
+extern int cache3[10000];     // 整数キャッシュ配列。
+extern char cache_str[];      // 汎用文字列キャッシュ。
+extern int result;            // 汎用の結果格納用変数。
+extern int ap;                // アクションポイント。
+extern int sum_ap;            // アクションポイントの合計。
+extern int m_ap;              // 現在の最大アクションポイント。
+extern int m_sum_ap;          // 最大アクションポイントの合計。
+extern int current_weapon_id; // 現在装備している武器のID。
+extern int can_magics[];      // 習得済み魔法のフラグ。
+extern int can_weapon[];      // 使用可能な武器のフラグ。
+extern int can_item[];        // 使用可能なアイテムのフラグ。
+extern int player_max_hp;     // プレイヤーの最大HP。
+extern int player_rest_hp;    // プレイヤーの残りHP。
 extern int player_max_mp;
-extern int player_rest_mp;   // プレイヤーの残りMP。
+extern int player_rest_mp; // プレイヤーの残りMP。
 extern int story_progress[];
 extern int quest_status[];
 extern int quest_kill_count[];
@@ -294,7 +298,6 @@ extern int battle_no_escape;
 extern int last_battle_escaped;
 extern int game_finished;
 int seek_level(void);
-
 
 /* 関数宣言 */
 

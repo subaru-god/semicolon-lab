@@ -38,7 +38,8 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
     int i, j = 0;
 #endif
 
-    if (automatic_test_mode) wait_for_input = 0;
+    if (automatic_test_mode)
+        wait_for_input = 0;
 #ifdef _WIN32
 
     // 1. フォーマット文字列の組み立て
@@ -59,45 +60,36 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
     // 3. 既存のPowerShell音声再生プロセスを終了（音声の上書き）
     /* Avoid killing all PowerShell processes; it adds startup latency. */
 
-    // 4. PowerShellを呼び出して読み上げ（-Command ではなくスクリプトブロック渡しで文字化け・途切りを防止）
-// 話速($s.Rate) と 音量($s.Volume) を設定する例
-	if (echof_process != NULL) {
-		process_state = 0;
-		if (GetExitCodeProcess(echof_process, &process_state) && process_state == STILL_ACTIVE) {
-			TerminateProcess(echof_process, 0);
-		}
-		CloseHandle(echof_process);
-		echof_process = NULL;
-	}
+    // 4. PowerShellを呼び出して読み上げ（-Command
+    // ではなくスクリプトブロック渡しで文字化け・途切りを防止）
+    // 話速($s.Rate) と 音量($s.Volume) を設定する例
+    if (echof_process != NULL) {
+        process_state = 0;
+        if (GetExitCodeProcess(echof_process, &process_state) && process_state == STILL_ACTIVE) {
+            TerminateProcess(echof_process, 0);
+        }
+        CloseHandle(echof_process);
+        echof_process = NULL;
+    }
 
-	sprintf(command_buffer,
-		"powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
-		"\"Add-Type -AssemblyName System.Speech; "
-		"$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-		"$s.Rate = 3; $s.Volume = 100; $s.Speak('%s');\"",
-		clean_buffer);
+    sprintf(command_buffer,
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
+            "\"Add-Type -AssemblyName System.Speech; "
+            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            "$s.Rate = 3; $s.Volume = 100; $s.Speak('%s');\"",
+            clean_buffer);
 
-	memset(&startup_info, 0, sizeof(startup_info));
-	startup_info.cb = sizeof(startup_info);
-	memset(&process_info, 0, sizeof(process_info));
+    memset(&startup_info, 0, sizeof(startup_info));
+    startup_info.cb = sizeof(startup_info);
+    memset(&process_info, 0, sizeof(process_info));
 
-	if (CreateProcessA(
-			NULL,
-			command_buffer,
-			NULL,
-			NULL,
-			FALSE,
-			CREATE_NO_WINDOW,
-			NULL,
-			NULL,
-			&startup_info,
-			&process_info)) {
-		echof_process = process_info.hProcess;
-		CloseHandle(process_info.hThread);
-	}
-	else {
-		log_error("AUDIO", "failed to start speech command: error %lu", GetLastError());
-	}
+    if (CreateProcessA(NULL, command_buffer, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &startup_info,
+                       &process_info)) {
+        echof_process = process_info.hProcess;
+        CloseHandle(process_info.hThread);
+    } else {
+        log_error("AUDIO", "failed to start speech command: error %lu", GetLastError());
+    }
 
     // 画面には元のテキスト（改行あり）を表示
     printf("%s", text_buffer);
@@ -130,9 +122,12 @@ void echof_skip(const char* format, ...) {
 
 /* BGM再生開始 (ファイル名指定) */
 static const char* resolve_audio_path(const char* filename, char* resolved, size_t resolved_size) {
-    if (filename == NULL || filename[0] == '\0') return filename;
-    if (strncmp(filename, "audio/", 6) == 0 || strncmp(filename, "audio\\", 6) == 0) return filename;
-    if (snprintf(resolved, resolved_size, "audio/%s", filename) < 0) return filename;
+    if (filename == NULL || filename[0] == '\0')
+        return filename;
+    if (strncmp(filename, "audio/", 6) == 0 || strncmp(filename, "audio\\", 6) == 0)
+        return filename;
+    if (snprintf(resolved, resolved_size, "audio/%s", filename) < 0)
+        return filename;
     return resolved;
 }
 
@@ -166,7 +161,7 @@ void play_bgm(const char* filename) {
 }
 #define SE_CHANNEL_COUNT 16
 
-static int se_open[SE_CHANNEL_COUNT] = { 0 };
+static int se_open[SE_CHANNEL_COUNT] = {0};
 static int se_next_channel = 0;
 
 static int is_wav_file(const char* filename) {
@@ -221,18 +216,8 @@ void play_se(const char* filename) {
 
         sprintf(command, "status %s mode", alias);
 
-        if (mciSendStringA(
-            command,
-            status,
-            sizeof(status),
-            NULL) != 0 ||
-            strcmp(status, "playing") != 0) {
-            if (mciSendStringA(
-                command,
-                status,
-                sizeof(status),
-                NULL) != 0 ||
-                strcmp(status, "playing") != 0) {
+        if (mciSendStringA(command, status, sizeof(status), NULL) != 0 || strcmp(status, "playing") != 0) {
+            if (mciSendStringA(command, status, sizeof(status), NULL) != 0 || strcmp(status, "playing") != 0) {
                 sprintf(command, "close %s", alias);
                 mciSendStringA(command, NULL, 0, NULL);
 
@@ -263,18 +248,9 @@ void play_se(const char* filename) {
     sprintf(alias, "se_%d", channel);
 
     if (is_wav_file(audio_path)) {
-        sprintf(
-            command,
-            "open \"%s\" type waveaudio alias %s",
-            audio_path,
-            alias);
-    }
-    else {
-        sprintf(
-            command,
-            "open \"%s\" type mpegvideo alias %s",
-            audio_path,
-            alias);
+        sprintf(command, "open \"%s\" type waveaudio alias %s", audio_path, alias);
+    } else {
+        sprintf(command, "open \"%s\" type mpegvideo alias %s", audio_path, alias);
     }
 
     if (mciSendStringA(command, NULL, 0, NULL) != 0) {
@@ -333,7 +309,7 @@ void cls(void) {
     HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
     CONSOLE_SCREEN_BUFFER_INFO info;
     DWORD written;
-    COORD origin = { 0, 0 };
+    COORD origin = {0, 0};
 
     if (GetConsoleScreenBufferInfo(output, &info)) {
         DWORD cells = (DWORD)info.dwSize.X * (DWORD)info.dwSize.Y;
@@ -347,23 +323,26 @@ void cls(void) {
 }
 
 int seek_level(void) {
-    int EXP_A = 10; // レベルアップに必要な経験値の増加量
-    int EXP_B = 0;   // レベル1に必要な経験値
-    int EXP_K = 3;   // レベルアップに必要な経験値の増加率
-	int max_level = 100; // 最大レベル
+    int EXP_A = 10;      // レベルアップに必要な経験値の増加量
+    int EXP_B = 0;       // レベル1に必要な経験値
+    int EXP_K = 3;       // レベルアップに必要な経験値の増加率
+    int max_level = 100; // 最大レベル
     int atk_min = 5;
-	int atk_max = 1000;
-	int p = 2; // 累乗成長の指数 
+    int atk_max = 1000;
+    int p = 2; // 累乗成長の指数
     double ratio;
     double ratio2;
 
+    int level_progress;
+    int old_max_hp;
+    int old_max_mp;
+    int hp_increase;
+    int mp_increase;
     double calculated_level;
 
     if (player_exp < EXP_B) {
         return 1;
     }
-
-
 
     // 逆算式: L = ((E - B) / A) ^ (1 / k) + 1
     calculated_level = pow(((double)player_exp - EXP_B) / EXP_A, 1.0 / EXP_K) + 1.0;
@@ -371,31 +350,34 @@ int seek_level(void) {
     if (player_level != (int)calculated_level) {
         player_level = (int)calculated_level;
         echof("レベルが %d に上がった！\n", player_level);
-
-
+        // 例 (EXP_A=10, EXP_B=0, EXP_K=3): Lv.2 は累計10、Lv.3 は累計80、
+        // Lv.4 は累計270、Lv.5 は累計640、Lv.10 は累計7,290 EXPで到達。
 
         // 進行度の割合 (0.0 ～ 1.0) を計算 ※doubleにキャストして整数除算を防ぐ
         ratio = (double)(player_level - 1) / (double)(max_level - 1);
 
         /* 累乗成長式の計算
-		 * 攻撃力 = atk_min + (atk_max - atk_min) * (ratio ^ p)
+         * 攻撃力 = atk_min + (atk_max - atk_min) * (ratio ^ p)
          */
         ap = atk_min + (atk_max - atk_min) * pow(ratio, p);
         if (current_weapon_id > 0) {
             change(current_weapon_id);
-        }
-        else {
+        } else {
             sum_ap = ap;
         }
 
-        player_max_hp = 100 + (player_level - 1) * 80;
-        player_max_mp = 50 + (player_level - 1) * 20;
-        echof("最大HPが %d、最大MPが %d、攻撃力が %d に上がった！\n", player_max_hp, player_max_mp, ap);
+        level_progress = player_level - 1;
+        old_max_hp = player_max_hp;
+        old_max_mp = player_max_mp;
+        player_max_hp = 100 + 10 * level_progress + level_progress * level_progress / 10;
+        player_max_mp = 50 + 2 * level_progress + level_progress * level_progress / 50;
+        hp_increase = player_max_hp - old_max_hp;
+        mp_increase = player_max_mp - old_max_mp;
+        echof("HPが+%dで%dになった！MPが+%dで%dになった！\n", hp_increase, player_max_hp, mp_increase, player_max_mp);
 
         player_rest_mp = player_max_mp;
         player_rest_hp = player_max_hp;
         echof("HPとMPが全回復しました。\n");
-
     }
 
     // 小数点以下を切り捨てて整数（レベル）にする
@@ -464,6 +446,15 @@ static int ensure_save_directory(void) {
     return 0;
 }
 
+static int save_file_exists(const char* path) {
+#ifdef _WIN32
+    return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
+#else
+    struct stat file_info;
+    return stat(path, &file_info) == 0;
+#endif
+}
+
 static int save_to_file(const char* path, int is_open_map, const char* map_name) {
     FILE* fp = fopen(path, "w");
     if (fp == NULL) {
@@ -487,8 +478,7 @@ static int save_to_file(const char* path, int is_open_map, const char* map_name)
     fprintf(fp, "%d\n", m_sum_ap);
     fprintf(fp, "%d\n", current_weapon_id);
     if (write_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 ||
-        write_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 ||
-        write_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
+        write_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 || write_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
         fclose(fp);
         return -1;
     }
@@ -498,14 +488,12 @@ static int save_to_file(const char* path, int is_open_map, const char* map_name)
         fprintf(fp, "%d\n", is_open_map);
         fputs_string((char*)map_name, fp);
         fprintf(fp, "0\n");
-    }
-    else {
+    } else {
         fprintf(fp, "0\n");
     }
 
     fprintf(fp, "STORY_PROGRESS_EXT\n");
-    if (write_int_array(fp, story_progress, 100) != 0 ||
-        write_int_array(fp, quest_status, 100) != 0 ||
+    if (write_int_array(fp, story_progress, 100) != 0 || write_int_array(fp, quest_status, 100) != 0 ||
         write_int_array(fp, quest_kill_count, 100) != 0) {
         fclose(fp);
         return -1;
@@ -556,7 +544,8 @@ static void cleanup_old_autosaves(int max_keep) {
                 if (count == capacity) {
                     size_t new_cap = capacity == 0 ? 16 : capacity * 2;
                     char** tmp = (char**)realloc(filenames, new_cap * sizeof(*filenames));
-                    if (!tmp) break;
+                    if (!tmp)
+                        break;
                     filenames = tmp;
                     capacity = new_cap;
                 }
@@ -580,7 +569,8 @@ static void cleanup_old_autosaves(int max_keep) {
                     if (count == capacity) {
                         size_t new_cap = capacity == 0 ? 16 : capacity * 2;
                         char** tmp = (char**)realloc(filenames, new_cap * sizeof(*filenames));
-                        if (!tmp) break;
+                        if (!tmp)
+                            break;
                         filenames = tmp;
                         capacity = new_cap;
                     }
@@ -617,10 +607,11 @@ int auto_save(int is_open_map, const char* map_name) {
     int seq = 0;
     time_t timestamp;
     struct tm* local_time;
-    FILE* check_fp;
 
-    if (automatic_test_mode) return 0;
-    if (ensure_save_directory() != 0) return -1;
+    if (automatic_test_mode)
+        return 0;
+    if (ensure_save_directory() != 0)
+        return -1;
 
     timestamp = time(NULL);
     local_time = localtime(&timestamp);
@@ -632,16 +623,15 @@ int auto_save(int is_open_map, const char* map_name) {
         if (seq == 0) {
             path_length = snprintf(path, sizeof(path), "save_data%sautosave_%s.log", SAVE_DIRECTORY_SEPARATOR, str);
         } else {
-            path_length = snprintf(path, sizeof(path), "save_data%sautosave_%s_%02d.log", SAVE_DIRECTORY_SEPARATOR, str, seq);
+            path_length =
+                snprintf(path, sizeof(path), "save_data%sautosave_%s_%02d.log", SAVE_DIRECTORY_SEPARATOR, str, seq);
         }
         if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
             return -1;
         }
-        check_fp = fopen(path, "r");
-        if (check_fp == NULL) {
+        if (!save_file_exists(path)) {
             break;
         }
-        fclose(check_fp);
     }
 
     if (save_to_file(path, is_open_map, map_name) != 0) {
@@ -747,8 +737,10 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
     int map_point = 0;
     char ext_marker[64] = "";
 
-    if (out_map_name != NULL && map_name_size > 0) out_map_name[0] = '\0';
-    if (out_is_open_map != NULL) *out_is_open_map = 0;
+    if (out_map_name != NULL && map_name_size > 0)
+        out_map_name[0] = '\0';
+    if (out_is_open_map != NULL)
+        *out_is_open_map = 0;
 
     if (collect_save_filenames(&filenames, &file_count) != 0) {
         log_error("SAVE", "failed to list save files");
@@ -767,11 +759,13 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
     }
     echof_skip("番号を入力してください: ");
     if (scanf("%u", &selection) != 1 || selection == 0 || selection > file_count) {
-        while (getchar() != '\n');
+        while (getchar() != '\n')
+            ;
         free_save_filenames(filenames, file_count);
         return -1;
     }
-    while (getchar() != '\n');
+    while (getchar() != '\n')
+        ;
 
     path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, filenames[selection - 1]);
     free_save_filenames(filenames, file_count);
@@ -800,8 +794,7 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
     fscanf(fp, "%d", &m_ap);
     fscanf(fp, "%d", &m_sum_ap);
     fscanf(fp, "%d", &current_weapon_id);
-    if (read_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 ||
-        read_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 ||
+    if (read_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 || read_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 ||
         read_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
         fclose(fp);
         return -1;
@@ -820,7 +813,8 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
             out_map_name[map_name_size - 1] = '\0';
         }
     }
-    if (out_is_open_map != NULL) *out_is_open_map = is_open_map;
+    if (out_is_open_map != NULL)
+        *out_is_open_map = is_open_map;
 
     if (fscanf(fp, "%63s", ext_marker) == 1 && strcmp(ext_marker, "STORY_PROGRESS_EXT") == 0) {
         read_int_array(fp, story_progress, 100);
@@ -834,8 +828,8 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
         char confirm = 'n';
         printf("\n==================================================\n");
         printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
-        printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n",
-               player_rest_hp, player_max_hp, player_rest_mp, player_max_mp, sum_ap);
+        printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n", player_rest_hp, player_max_hp, player_rest_mp,
+               player_max_mp, sum_ap);
         printf("  所持金: %d G   難易度: %d\n", money, level_of_story);
         if (is_open_map == 1 && map_name[0] != '\0') {
             printf("  現在地: %s\n", map_name);
@@ -844,11 +838,12 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
         do {
             printf("このデータをロードしますか？ (y/n): ");
             if (scanf(" %c", &confirm) != 1) {
-                while (getchar() != '\n');
+                while (getchar() != '\n')
+                    ;
                 confirm = 'n';
-            }
-            else {
-                while (getchar() != '\n');
+            } else {
+                while (getchar() != '\n')
+                    ;
             }
         } while (confirm != 'y' && confirm != 'Y' && confirm != 'n' && confirm != 'N');
 
@@ -863,7 +858,7 @@ int load(void) {
     return load_with_map(NULL, 0, NULL);
 }
 
-void fputs_string(char str[],FILE* fp) {
-	fputs(str, fp);
-	fputc('\n', fp);
+void fputs_string(char str[], FILE* fp) {
+    fputs(str, fp);
+    fputc('\n', fp);
 }
