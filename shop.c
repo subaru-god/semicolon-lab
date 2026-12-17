@@ -193,12 +193,10 @@ int item_shop(int first_id, ...) {
         print_item_table(items, count);
         printf("購入するアイテムを選択してください > ");
         if (scanf("%d", &choice) != 1) {
-            while (getchar() != '\n')
-                ;
+            wait_for_input_line();
             continue;
         }
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
 
         if (choice == 0)
             break;
@@ -249,12 +247,10 @@ int weapon_shop(int first_id, ...) {
         print_weapon_table(weapons, count);
         printf("購入する武器を選択してください > ");
         if (scanf("%d", &choice) != 1) {
-            while (getchar() != '\n')
-                ;
+            wait_for_input_line();
             continue;
         }
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
 
         if (choice == 0)
             break;
@@ -314,12 +310,10 @@ int all_shop(int first_item_id, ...) {
                "\n選択してください > ");
 
         if (scanf("%d", &select_type) != 1) {
-            while (getchar() != '\n')
-                ;
+            wait_for_input_line();
             continue;
         }
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
 
         if (select_type == 0)
             break;
@@ -330,12 +324,10 @@ int all_shop(int first_item_id, ...) {
                 print_item_table(items, item_count);
                 printf("購入するアイテムを選択してください > ");
                 if (scanf("%d", &choice) != 1) {
-                    while (getchar() != '\n')
-                        ;
+                    wait_for_input_line();
                     continue;
                 }
-                while (getchar() != '\n')
-                    ;
+                wait_for_input_line();
                 if (choice == 0)
                     break;
                 if (choice < 1 || choice > item_count)
@@ -355,12 +347,10 @@ int all_shop(int first_item_id, ...) {
                 print_weapon_table(weapons, weapon_count);
                 printf("購入する武器を選択してください > ");
                 if (scanf("%d", &choice) != 1) {
-                    while (getchar() != '\n')
-                        ;
+                    wait_for_input_line();
                     continue;
                 }
-                while (getchar() != '\n')
-                    ;
+                wait_for_input_line();
                 if (choice == 0)
                     break;
                 if (choice < 1 || choice > weapon_count)

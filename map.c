@@ -14,6 +14,12 @@ static char g_next_map_name[256] = "";
 static int g_next_spawn_id = 0;
 static int g_has_next_map = 0;
 static int g_inside_enter_map = 0;
+static int g_active_map_x = 0;
+static int g_active_map_y = 0;
+static int g_resume_position_pending = 0;
+static char g_resume_map_name[256] = "";
+static int g_resume_map_x = 0;
+static int g_resume_map_y = 0;
 
 static int is_same_map_name(const char* a, const char* b) {
     const char* p_a = a;
@@ -147,12 +153,10 @@ static int ask_yes_no(const char* prompt, char default_on_eof) {
     do {
         printf("%s", prompt);
         if (scanf(" %c", &ans) != 1) {
-            while (getchar() != '\n')
-                ;
+            wait_for_input_line();
             ans = default_on_eof;
         } else {
-            while (getchar() != '\n')
-                ;
+            wait_for_input_line();
         }
     } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
 
@@ -395,12 +399,10 @@ static void open_magic_shop(const char* shop_title, const int skill_ids[], const
                "=======\n");
         printf("購入する魔導書を選択してください > ");
         if (scanf("%d", &choice) != 1) {
-            while (getchar() != '\n')
-                ;
+            wait_for_input_line();
             continue;
         }
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
 
         if (choice == 0)
             break;
@@ -493,13 +495,11 @@ static void use_map_item(void) {
     printf("0. 戻る\n使用するアイテムを選択してください > ");
 
     if (scanf("%d", &choice) != 1) {
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
         cls();
         return;
     }
-    while (getchar() != '\n')
-        ;
+    wait_for_input_line();
     if (choice <= 0 || choice > count) {
         cls();
         return;
@@ -547,9 +547,12 @@ static void get_console_dimensions(int* columns, int* rows) {
 void display_map(const Map* map) {
     static int previous_columns = 0;
     static int previous_rows = 0;
+    char display_name[sizeof(map->current_map_name)];
     int x, y, i;
     int columns, rows, left, top, view_width, view_height;
     int show_view_range, remaining_rows, visible_descs;
+
+    get_map_display_name(map->current_map_name, display_name, sizeof(display_name));
 
     get_console_dimensions(&columns, &rows);
     view_width = map->width < columns - 1 ? map->width : columns - 1;
@@ -580,7 +583,7 @@ void display_map(const Map* map) {
     }
     set_cursor_pos(0, 0);
 
-    printf("==================== MAP ====================\n");
+    printf("MAP: %s\n", display_name);
     printf("Lv.%d  HP:%d/%d  MP:%d/%d  ATK:%d  %dG\n", player_level, player_rest_hp, player_max_hp, player_rest_mp,
            player_max_mp, sum_ap, money);
     printf("---------------------------------------------\n");
@@ -767,6 +770,43 @@ int load_map_from_file(Map* map, const char* filename, int spawn_id) {
     }
     fclose(fp);
     return 1;
+}
+
+void set_map_resume_position(const char* map_name, int x, int y) {
+    if (map_name == NULL || map_name[0] == '\0') {
+        g_resume_position_pending = 0;
+        return;
+    }
+
+    strncpy(g_resume_map_name, map_name, sizeof(g_resume_map_name) - 1);
+    g_resume_map_name[sizeof(g_resume_map_name) - 1] = '\0';
+    g_resume_map_x = x;
+    g_resume_map_y = y;
+    g_resume_position_pending = 1;
+}
+
+int get_current_map_position(int* out_x, int* out_y) {
+    if (!is_currently_in_map || out_x == NULL || out_y == NULL)
+        return -1;
+
+    *out_x = g_active_map_x;
+    *out_y = g_active_map_y;
+    return 0;
+}
+
+static void apply_resume_position(Map* map) {
+    int matches_map;
+
+    if (!g_resume_position_pending)
+        return;
+
+    matches_map = is_same_map_name(g_resume_map_name, map->current_map_name);
+    g_resume_position_pending = 0;
+    if (matches_map && g_resume_map_x >= 0 && g_resume_map_x < map->width && g_resume_map_y >= 0 &&
+        g_resume_map_y < map->height && map->grid[g_resume_map_y][g_resume_map_x] != TILE_WALL) {
+        map->player_x = g_resume_map_x;
+        map->player_y = g_resume_map_y;
+    }
 }
 
 /* =========================================================================
@@ -1485,6 +1525,8 @@ int move_player(Map* map, char key, int has_enemy, const int enemy_ids[], int en
 
     map->player_x = next_x;
     map->player_y = next_y;
+    g_active_map_x = next_x;
+    g_active_map_y = next_y;
 
     if (map->grid[next_y][next_x] == TILE_EVENT) {
         clear_pending_map_input();
@@ -1536,10 +1578,15 @@ static void start_map_mode_single(const char* filename, int spawn_id, int has_en
         generate_random_map(&map, event_symbols, event_count, event_descs);
     } else {
         if (!load_map_from_file(&map, filename, spawn_id)) {
+            g_resume_position_pending = 0;
             getchar();
             return;
         }
     }
+
+    apply_resume_position(&map);
+    g_active_map_x = map.player_x;
+    g_active_map_y = map.player_y;
 
     is_currently_in_map = 1;
     strncpy(current_active_map, map.current_map_name, sizeof(current_active_map) - 1);

@@ -39,26 +39,22 @@ void set_up(void) {
     do {
         printf("名前を入力してください：");
         scanf(" %1000s", name);
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
         echof_skip("%sでよろしいですね？", name, -1);
         printf("y/n：");
         scanf(" %c", &user_select);
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
     } while (user_select != 'y');
 
     echof("\n\n次に呼ばれ方を決めます。\n");
     do {
         printf("何て呼べばいいですか：");
         scanf(" %s", call_name);
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
         echof_skip("%sでよろしいですね？", call_name, -1);
         printf("y/n：");
         scanf(" %c", &user_select);
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
     } while (user_select != 'y');
 
     echof("\n\n最後に難易度を決めます\n");
@@ -67,15 +63,13 @@ void set_up(void) {
             printf("難易度を1～3で選択してください（1がEasy,"
                    "3がHardモードです）：");
             scanf(" %1d", &level_of_story);
-            while (getchar() != '\n')
-                ;
+            wait_for_input_line();
         } while (level_of_story < 1 || level_of_story > 3);
 
         echof_skip("%dでよろしいですね？", level_of_story, -1);
         printf("y/n：");
         scanf(" %c", &user_select);
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
     } while (user_select != 'y');
 }
 
@@ -91,8 +85,7 @@ void prologue(void) {
         echof("「%s、%s　目覚めて…」\n", call_name, call_name);
         printf("起きる(y) / 寝る(n)：");
         scanf(" %c", &user_select);
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
     } while (user_select != 'y' && user_select != 'Y');
 
     echof("「明日は魔王討伐に旅立つのでしょ？」\n");
@@ -119,8 +112,7 @@ void prologue(void) {
     do {
         printf("寝ますか？y/n：");
         scanf(" %c", &user_select);
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
     } while (user_select != 'y' && user_select != 'Y');
 }
 
@@ -179,8 +171,7 @@ int debug(void) {
         if (i == 0)
             break;
         play_bgm("battle.mp3");
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
         battle(i);
     }
 
@@ -197,8 +188,7 @@ int debug(void) {
         while (1) {
             printf("敵の有無を選択してください（0:敵なし、1:敵あり）：");
             scanf("%d", &cache);
-            while (getchar() != '\n')
-                ;
+            wait_for_input_line();
             if (cache == 0 || cache == 1)
                 break;
         }
@@ -214,12 +204,10 @@ int debug(void) {
 
                 printf("敵IDを入力してください（終了するには-1を入力）：");
                 if (scanf(" %d", &cache3[i]) != 1) {
-                    while (getchar() != '\n')
-                        ;
+                    wait_for_input_line();
                     continue;
                 }
-                while (getchar() != '\n')
-                    ;
+                wait_for_input_line();
 
                 if (cache3[i] == -1)
                     break;

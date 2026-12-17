@@ -119,13 +119,11 @@ void change(int weapon_id) {
     printf("0. –ß‚é\n‘•”õ‚ð‘I‘ð‚µ‚Ä‚­‚¾‚³‚¢ > ");
 
     if (scanf("%d", &choice) != 1) {
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
         cls();
         return;
     }
-    while (getchar() != '\n')
-        ;
+    wait_for_input_line();
 
     if (choice <= 0 || choice > count) {
         cls();

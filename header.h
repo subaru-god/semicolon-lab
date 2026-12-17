@@ -1,5 +1,3 @@
-#pragma once // 削除可能
-
 // 重複してインクルードされるのを防ぐためのヘッダガード
 #ifndef SEMICOLON_LAB_HEADER_H
 #define SEMICOLON_LAB_HEADER_H
@@ -15,20 +13,12 @@
 #if defined(__unix__) || defined(__APPLE__)
 #include <iconv.h>
 #endif
-#include <errno.h>
-#include <stdarg.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
-#if defined(__unix__) || defined(__APPLE__)
-#include <iconv.h>
-#endif
 
 #ifdef _WIN32
 #include <conio.h>
-#include <mmsystem.h>
 #include <windows.h>
+#include <mmsystem.h>
+
 #elif defined(__unix__) || defined(__APPLE__) || defined(__linux__)
 #include <termios.h>
 #include <unistd.h>
@@ -305,6 +295,7 @@ int seek_level(void);
  引数: format = printf形式の書式文字列、後続の引数 = 書式指定に入れる値 */
 void echof(const char* format, ...);
 void echof_skip(const char* format, ...);
+void wait_for_input_line(void);
 /* BGMを再生する。
  引数: ファイル名 */
 void play_bgm(const char* filename);
@@ -369,11 +360,14 @@ int debug(void);
 void play_happy_ending(void);
 void play_true_ending(void);
 void enter_map_by_name(const char* map_name, int spawn_id);
+void set_map_resume_position(const char* map_name, int x, int y);
+int get_current_map_position(int* out_x, int* out_y);
+void get_map_display_name(const char* map_path, char* name, size_t name_size);
 int battle_boss(int e_id);
 int save(int is_open_map, char map_name[]);
 int auto_save(int is_open_map, const char* map_name);
 int load(void);
-int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map);
+int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map, int* out_map_x, int* out_map_y);
 void fputs_string(char str[], FILE* fp);
 
 // クエストを実行する。

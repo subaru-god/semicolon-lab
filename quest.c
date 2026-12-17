@@ -1249,8 +1249,7 @@ static int execute_quest_script(const QuestData* qdata) {
 
                 if (scanf(" %c", &ans) != 1) {
 
-                    while (getchar() != '\n')
-                        ;
+                    wait_for_input_line();
 
                     ans = 'n';
 
@@ -1258,8 +1257,7 @@ static int execute_quest_script(const QuestData* qdata) {
 
                 else {
 
-                    while (getchar() != '\n')
-                        ;
+                    wait_for_input_line();
                 }
 
             } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
@@ -1317,6 +1315,7 @@ static int execute_quest_script(const QuestData* qdata) {
 int quest(int quest_id) {
 
     QuestData qdata;
+    int res;
 
     if (quest_id < 0 || quest_id >= 100) {
 
@@ -1332,7 +1331,7 @@ int quest(int quest_id) {
         return -1;
     }
 
-    int res = execute_quest_script(&qdata);
+    res = execute_quest_script(&qdata);
     auto_save(is_currently_in_map, current_active_map);
     return res;
 }

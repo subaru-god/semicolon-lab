@@ -478,12 +478,10 @@ static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_re
     }
     printf("0. ‚â‚ß‚é\n‘I‘ð > ");
     if (scanf("%d", &choice) != 1) {
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
         return 0;
     }
-    while (getchar() != '\n')
-        ;
+    wait_for_input_line();
     if (choice <= 0 || choice > count)
         return 0;
     choice--;
@@ -551,12 +549,10 @@ static int select_item_phase_battle(int* player_rest_mp, int max_mp) {
     }
     printf("0. –ß‚é\nƒAƒCƒeƒ€‚ð‘I‘ð > ");
     if (scanf("%d", &choice) != 1) {
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
         return 0;
     }
-    while (getchar() != '\n')
-        ;
+    wait_for_input_line();
     if (choice <= 0 || choice > count)
         return 0;
     choice--;
@@ -684,12 +680,10 @@ int battle(int e_id) {
             printf("‰½‚ð‚·‚éH\n‚P.’ÊíUŒ‚\n‚Q.–‚–@E“Á‹Z\n‚R.ƒAƒCƒeƒ€\n‚S."
                    "‘•”õ•ÏX\n‚T.“¦‚°‚é\n“ü—Í > ");
             if (scanf(" %c", &select) != 1) {
-                while (getchar() != '\n')
-                    ;
+                wait_for_input_line();
                 select = '\0';
             } else {
-                while (getchar() != '\n')
-                    ;
+                wait_for_input_line();
             }
         } while (select < '1' || select > '5');
 

@@ -19,7 +19,7 @@
 static HANDLE echof_process = NULL;
 #endif
 
-static void wait_for_input_line(void) {
+void wait_for_input_line(void) {
     int input;
 
     do {
@@ -456,7 +456,17 @@ static int save_file_exists(const char* path) {
 }
 
 static int save_to_file(const char* path, int is_open_map, const char* map_name) {
-    FILE* fp = fopen(path, "w");
+    FILE* fp;
+    int map_x = 0;
+    int map_y = 0;
+
+    if (is_open_map == 1 && map_name != NULL && map_name[0] != '\0' &&
+        get_current_map_position(&map_x, &map_y) != 0) {
+        log_error("SAVE", "failed to get current map position");
+        return -1;
+    }
+
+    fp = fopen(path, "w");
     if (fp == NULL) {
         return -1;
     }
@@ -487,7 +497,7 @@ static int save_to_file(const char* path, int is_open_map, const char* map_name)
     if (is_open_map == 1 && map_name != NULL && map_name[0] != '\0') {
         fprintf(fp, "%d\n", is_open_map);
         fputs_string((char*)map_name, fp);
-        fprintf(fp, "0\n");
+        fprintf(fp, "%d %d\n", map_x, map_y);
     } else {
         fprintf(fp, "0\n");
     }
@@ -724,7 +734,7 @@ static void free_save_filenames(char** filenames, size_t count) {
     free(filenames);
 }
 
-int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map) {
+int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map, int* out_map_x, int* out_map_y) {
     char** filenames;
     char path[256];
     int path_length;
@@ -734,13 +744,18 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
     FILE* fp;
     int is_open_map = 0;
     char map_name[128] = "";
-    int map_point = 0;
+    int map_x = 0;
+    int map_y = 0;
     char ext_marker[64] = "";
 
     if (out_map_name != NULL && map_name_size > 0)
         out_map_name[0] = '\0';
     if (out_is_open_map != NULL)
         *out_is_open_map = 0;
+    if (out_map_x != NULL)
+        *out_map_x = 0;
+    if (out_map_y != NULL)
+        *out_map_y = 0;
 
     if (collect_save_filenames(&filenames, &file_count) != 0) {
         log_error("SAVE", "failed to list save files");
@@ -759,13 +774,11 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
     }
     echof_skip("番号を入力してください: ");
     if (scanf("%u", &selection) != 1 || selection == 0 || selection > file_count) {
-        while (getchar() != '\n')
-            ;
+        wait_for_input_line();
         free_save_filenames(filenames, file_count);
         return -1;
     }
-    while (getchar() != '\n')
-        ;
+    wait_for_input_line();
 
     path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, filenames[selection - 1]);
     free_save_filenames(filenames, file_count);
@@ -806,12 +819,18 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
         if (fgets(map_name, sizeof(map_name), fp) != NULL) {
             map_name[strcspn(map_name, "\r\n")] = '\0';
         }
-        fscanf(fp, "%d", &map_point);
-        (void)map_point;
+        if (fscanf(fp, "%d%d", &map_x, &map_y) != 2) {
+            map_x = -1;
+            map_y = -1;
+        }
         if (out_map_name != NULL && map_name_size > 0) {
             strncpy(out_map_name, map_name, map_name_size - 1);
             out_map_name[map_name_size - 1] = '\0';
         }
+        if (out_map_x != NULL)
+            *out_map_x = map_x;
+        if (out_map_y != NULL)
+            *out_map_y = map_y;
     }
     if (out_is_open_map != NULL)
         *out_is_open_map = is_open_map;
@@ -832,18 +851,17 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
                player_max_mp, sum_ap);
         printf("  所持金: %d G   難易度: %d\n", money, level_of_story);
         if (is_open_map == 1 && map_name[0] != '\0') {
+            get_map_display_name(map_name, map_name, sizeof(map_name));
             printf("  現在地: %s\n", map_name);
         }
         printf("==================================================\n");
         do {
             printf("このデータをロードしますか？ (y/n): ");
             if (scanf(" %c", &confirm) != 1) {
-                while (getchar() != '\n')
-                    ;
+                wait_for_input_line();
                 confirm = 'n';
             } else {
-                while (getchar() != '\n')
-                    ;
+                wait_for_input_line();
             }
         } while (confirm != 'y' && confirm != 'Y' && confirm != 'n' && confirm != 'N');
 
@@ -855,10 +873,35 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
 }
 
 int load(void) {
-    return load_with_map(NULL, 0, NULL);
+    return load_with_map(NULL, 0, NULL, NULL, NULL);
 }
 
 void fputs_string(char str[], FILE* fp) {
     fputs(str, fp);
     fputc('\n', fp);
+}
+
+void get_map_display_name(const char* map_path, char* name, size_t name_size) {
+    const char* base_name = map_path;
+    const char* separator;
+    size_t name_length;
+
+    if (name_size == 0)
+        return;
+    if (base_name == NULL)
+        base_name = "";
+
+    separator = strrchr(base_name, '/');
+    if (separator == NULL || (strrchr(base_name, '\\') != NULL && strrchr(base_name, '\\') > separator))
+        separator = strrchr(base_name, '\\');
+    if (separator != NULL)
+        base_name = separator + 1;
+
+    name_length = strlen(base_name);
+    if (name_length >= 4 && strcmp(base_name + name_length - 4, ".txt") == 0)
+        name_length -= 4;
+    if (name_length >= name_size)
+        name_length = name_size - 1;
+    memmove(name, base_name, name_length);
+    name[name_length] = '\0';
 }
