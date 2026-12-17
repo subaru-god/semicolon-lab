@@ -72,11 +72,11 @@ static void clear_test_log(void)
 
 {
 
-    FILE *fp = fopen("test.log", "w");
+    FILE* fp = fopen("test.log", "w");
 
     time_t now;
 
-    struct tm *local_time;
+    struct tm* local_time;
 
     if (fp == NULL)
         return;
@@ -103,11 +103,11 @@ static void clear_test_log(void)
     fclose(fp);
 }
 
-static void write_test_log(const char *format, ...)
+static void write_test_log(const char* format, ...)
 
 {
 
-    FILE *fp = fopen("test.log", "a");
+    FILE* fp = fopen("test.log", "a");
 
     va_list args;
 
@@ -155,10 +155,9 @@ static int test_battle(int enemy_id)
 
                enemy_id, enemy.hp, enemy.exp);
 
-        write_test_log(
-            "[FAIL] battle: enemy ID %d has invalid data (HP=%d, EXP=%d)",
+        write_test_log("[FAIL] battle: enemy ID %d has invalid data (HP=%d, EXP=%d)",
 
-            enemy_id, enemy.hp, enemy.exp);
+                       enemy_id, enemy.hp, enemy.exp);
 
         return 1;
     }
@@ -166,13 +165,11 @@ static int test_battle(int enemy_id)
     printf("[PASS] battle: enemy ID %d, name=%s, HP=%d, MP=%d, EXP=%d, "
            "element=%d\n",
 
-           enemy_id, enemy.name, enemy.hp, enemy.mp, enemy.exp,
-           enemy.element_id);
+           enemy_id, enemy.name, enemy.hp, enemy.mp, enemy.exp, enemy.element_id);
 
-    write_test_log(
-        "[PASS] battle: enemy ID %d, HP=%d, MP=%d, EXP=%d, element=%d",
+    write_test_log("[PASS] battle: enemy ID %d, HP=%d, MP=%d, EXP=%d, element=%d",
 
-        enemy_id, enemy.hp, enemy.mp, enemy.exp, enemy.element_id);
+                   enemy_id, enemy.hp, enemy.mp, enemy.exp, enemy.element_id);
 
     return 0;
 }
@@ -197,11 +194,9 @@ static int test_level(void)
 
     int old_sum_ap = sum_ap;
 
-    printf("[INFO] level: initial level=%d, EXP=%d, test EXP=100\n", old_level,
-           old_exp);
+    printf("[INFO] level: initial level=%d, EXP=%d, test EXP=100\n", old_level, old_exp);
 
-    write_test_log("[INFO] level: initial level=%d, EXP=%d, test EXP=100",
-                   old_level, old_exp);
+    write_test_log("[INFO] level: initial level=%d, EXP=%d, test EXP=100", old_level, old_exp);
 
     player_level = 1;
 
@@ -211,12 +206,9 @@ static int test_level(void)
 
     if (player_level < 2) {
 
-        printf("[FAIL] level: EXP 100 did not trigger a level-up (level=%d)\n",
-               player_level);
+        printf("[FAIL] level: EXP 100 did not trigger a level-up (level=%d)\n", player_level);
 
-        write_test_log(
-            "[FAIL] level: EXP 100 did not trigger a level-up (level=%d)",
-            player_level);
+        write_test_log("[FAIL] level: EXP 100 did not trigger a level-up (level=%d)", player_level);
 
         player_level = old_level;
 
@@ -237,15 +229,13 @@ static int test_level(void)
         return 1;
     }
 
-    printf(
-        "[PASS] level: EXP 100 resulted in level %d, attack=%d, HP=%d, MP=%d\n",
+    printf("[PASS] level: EXP 100 resulted in level %d, attack=%d, HP=%d, MP=%d\n",
 
-        player_level, sum_ap, player_rest_hp, player_rest_mp);
+           player_level, sum_ap, player_rest_hp, player_rest_mp);
 
-    write_test_log(
-        "[PASS] level: EXP 100 resulted in level %d, attack=%d, HP=%d, MP=%d",
+    write_test_log("[PASS] level: EXP 100 resulted in level %d, attack=%d, HP=%d, MP=%d",
 
-        player_level, sum_ap, player_rest_hp, player_rest_mp);
+                   player_level, sum_ap, player_rest_hp, player_rest_mp);
 
     player_level = old_level;
 
@@ -270,14 +260,14 @@ static int test_csv(void)
 
 {
 
-    static const char *csv_names[] = {
+    static const char* csv_names[] = {
 
         "敵.csv",   "属性対応.csv", "アイテム.csv", "武器.csv",
         "防具.csv", "技一覧.csv"
 
     };
 
-    static const char *csv_log_names[] = {
+    static const char* csv_log_names[] = {
 
         "enemy", "element", "item", "weapon",
         "armor", "skill"
@@ -290,7 +280,7 @@ static int test_csv(void)
 
     for (i = 0; i < 6; i++) {
 
-        FILE *fp = open_csv_file(csv_names[i]);
+        FILE* fp = open_csv_file(csv_names[i]);
 
         char line[512];
 
@@ -304,8 +294,7 @@ static int test_csv(void)
 
             printf("[FAIL] csv: %s could not be opened\n", csv_names[i]);
 
-            write_test_log("[FAIL] csv: %s could not be opened",
-                           csv_log_names[i]);
+            write_test_log("[FAIL] csv: %s could not be opened", csv_log_names[i]);
 
             failures++;
 
@@ -335,11 +324,9 @@ static int test_csv(void)
 
             if (strcmp(csv_names[i], "防具.csv") == 0) {
 
-                printf("[SKIP] csv: %s is a placeholder with no data rows\n",
-                       csv_names[i]);
+                printf("[SKIP] csv: %s is a placeholder with no data rows\n", csv_names[i]);
 
-                write_test_log(
-                    "[SKIP] csv: armor is a placeholder with no data rows");
+                write_test_log("[SKIP] csv: armor is a placeholder with no data rows");
 
             }
 
@@ -347,8 +334,7 @@ static int test_csv(void)
 
                 printf("[FAIL] csv: %s has no data rows\n", csv_names[i]);
 
-                write_test_log("[FAIL] csv: %s has no data rows",
-                               csv_log_names[i]);
+                write_test_log("[FAIL] csv: %s has no data rows", csv_log_names[i]);
 
                 failures++;
             }
@@ -357,11 +343,9 @@ static int test_csv(void)
 
         else {
 
-            printf("[PASS] csv: %s, header valid, data rows=%d\n", csv_names[i],
-                   data_rows);
+            printf("[PASS] csv: %s, header valid, data rows=%d\n", csv_names[i], data_rows);
 
-            write_test_log("[PASS] csv: %s, header valid, data rows=%d",
-                           csv_log_names[i], data_rows);
+            write_test_log("[PASS] csv: %s, header valid, data rows=%d", csv_log_names[i], data_rows);
         }
     }
 
@@ -372,8 +356,7 @@ static int test_mp3(void)
 
 {
 
-    static const char *mp3_names[] = {"audio/battle.mp3", "audio/get_item.mp3",
-                                      "audio/set_up.mp3"};
+    static const char* mp3_names[] = {"audio/battle.mp3", "audio/get_item.mp3", "audio/set_up.mp3"};
 
     int i;
 
@@ -381,7 +364,7 @@ static int test_mp3(void)
 
     for (i = 0; i < 3; i++) {
 
-        FILE *fp = fopen(mp3_names[i], "rb");
+        FILE* fp = fopen(mp3_names[i], "rb");
 
         printf("[INFO] mp3: checking %s\n", mp3_names[i]);
 
@@ -405,8 +388,7 @@ static int test_mp3(void)
 
                 printf("[FAIL] mp3: %s could not be read\n", mp3_names[i]);
 
-                write_test_log("[FAIL] mp3: %s could not be read",
-                               mp3_names[i]);
+                write_test_log("[FAIL] mp3: %s could not be read", mp3_names[i]);
 
                 failures++;
 
@@ -420,15 +402,13 @@ static int test_mp3(void)
 
                 file_size = ftell(fp);
 
-                printf(
-                    "[PASS] mp3: %s exists and is readable, size=%ld bytes\n",
+                printf("[PASS] mp3: %s exists and is readable, size=%ld bytes\n",
 
-                    mp3_names[i], file_size);
+                       mp3_names[i], file_size);
 
-                write_test_log(
-                    "[PASS] mp3: %s exists and is readable, size=%ld bytes",
+                write_test_log("[PASS] mp3: %s exists and is readable, size=%ld bytes",
 
-                    mp3_names[i], file_size);
+                               mp3_names[i], file_size);
             }
 
             fclose(fp);
@@ -442,7 +422,7 @@ static int test_map(void)
 
 {
 
-    static const char *map_names[] = {
+    static const char* map_names[] = {
 
         "サイショームラ.txt",
 
@@ -496,7 +476,7 @@ static int test_map(void)
 
     for (i = 0; i < map_count; i++) {
 
-        FILE *fp = fopen(map_names[i], "r");
+        FILE* fp = fopen(map_names[i], "r");
 
         printf("[INFO] map: checking %s\n", map_names[i]);
 
@@ -504,12 +484,9 @@ static int test_map(void)
 
         if (fp == NULL) {
 
-            printf("[FAIL] map: %s could not be opened via project_fopen\n",
-                   map_names[i]);
+            printf("[FAIL] map: %s could not be opened via project_fopen\n", map_names[i]);
 
-            write_test_log(
-                "[FAIL] map: %s could not be opened via project_fopen",
-                map_names[i]);
+            write_test_log("[FAIL] map: %s could not be opened via project_fopen", map_names[i]);
 
             failures++;
 
@@ -538,12 +515,9 @@ static int test_map(void)
 
             else {
 
-                printf("[PASS] map: %s exists and is readable (%d lines)\n",
-                       map_names[i], lines);
+                printf("[PASS] map: %s exists and is readable (%d lines)\n", map_names[i], lines);
 
-                write_test_log(
-                    "[PASS] map: %s exists and is readable (%d lines)",
-                    map_names[i], lines);
+                write_test_log("[PASS] map: %s exists and is readable (%d lines)", map_names[i], lines);
             }
         }
     }
@@ -551,7 +525,7 @@ static int test_map(void)
     return failures;
 }
 
-static int run_test_mode(char *const modes[], int mode_count)
+static int run_test_mode(char* const modes[], int mode_count)
 
 {
 
@@ -565,11 +539,9 @@ static int run_test_mode(char *const modes[], int mode_count)
 
     clear_test_log();
 
-    printf("[INFO] automatic test session started (mode_count=%d)\n",
-           mode_count);
+    printf("[INFO] automatic test session started (mode_count=%d)\n", mode_count);
 
-    write_test_log("[INFO] automatic test session started (mode_count=%d)",
-                   mode_count);
+    write_test_log("[INFO] automatic test session started (mode_count=%d)", mode_count);
 
     for (i = 0; i < mode_count; i++) {
 
@@ -595,9 +567,9 @@ static int run_test_mode(char *const modes[], int mode_count)
 
         for (i = 0; i < mode_count; i++) {
 
-            char *argument = strchr(modes[i], ':');
+            char* argument = strchr(modes[i], ':');
 
-            char *mode = modes[i];
+            char* mode = modes[i];
 
             if (argument != NULL) {
 
@@ -671,7 +643,7 @@ static int run_test_mode(char *const modes[], int mode_count)
     return failures == 0 ? 0 : 1;
 }
 
-int main(int argc, char *argv[])
+int main(int argc, char* argv[])
 
 {
 
@@ -768,8 +740,7 @@ int main(int argc, char *argv[])
 
         if (user_select == 'y' || user_select == 'Y') {
 
-            if (load_with_map(loaded_map, sizeof(loaded_map),
-                              &loaded_open_map) == 0) {
+            if (load_with_map(loaded_map, sizeof(loaded_map), &loaded_open_map) == 0) {
 
                 loaded_ok = 1;
 
@@ -812,8 +783,7 @@ int main(int argc, char *argv[])
 
             else {
 
-                echof(
-                    "セーブデータの読み込みに失敗したため、最初から始めます。");
+                echof("セーブデータの読み込みに失敗したため、最初から始めます。");
             }
         }
 
@@ -826,8 +796,7 @@ int main(int argc, char *argv[])
             story_1();
         }
 
-        echof("ゲーム開始からここまで%d秒経過しました。",
-              (int)(time(NULL) - start_time));
+        echof("ゲーム開始からここまで%d秒経過しました。", (int)(time(NULL) - start_time));
     }
 
     echof("ここまでお疲れ様でした。");

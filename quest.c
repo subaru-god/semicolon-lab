@@ -166,7 +166,7 @@ typedef struct {
 
 /* JSON文字列のエスケープ解除 */
 
-static void json_unescape(const char *src, char *dst, size_t dst_size) {
+static void json_unescape(const char* src, char* dst, size_t dst_size) {
 
     size_t si = 0, di = 0;
 
@@ -218,14 +218,14 @@ static void json_unescape(const char *src, char *dst, size_t dst_size) {
 
 /* JSONオブジェクト内の指定キー(文字列値)を抽出 */
 
-static int json_extract_string(const char *obj_start, const char *obj_end,
-                               const char *key, char *out, size_t out_size) {
+static int json_extract_string(const char* obj_start, const char* obj_end, const char* key, char* out,
+                               size_t out_size) {
 
     char pattern[128];
 
-    const char *p;
+    const char* p;
 
-    const char *q;
+    const char* q;
 
     char raw[1024];
 
@@ -240,8 +240,7 @@ static int json_extract_string(const char *obj_start, const char *obj_end,
 
     p += strlen(pattern);
 
-    while (p < obj_end &&
-           (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':'))
+    while (p < obj_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':'))
         p++;
 
     if (p >= obj_end || *p != '"')
@@ -290,12 +289,11 @@ static int json_extract_string(const char *obj_start, const char *obj_end,
 
 /* JSONオブジェクト内の指定キー(整数値)を抽出 */
 
-static int json_extract_int(const char *obj_start, const char *obj_end,
-                            const char *key, int *out_val) {
+static int json_extract_int(const char* obj_start, const char* obj_end, const char* key, int* out_val) {
 
     char pattern[128];
 
-    const char *p;
+    const char* p;
 
     snprintf(pattern, sizeof(pattern), "\"%s\"", key);
 
@@ -306,8 +304,7 @@ static int json_extract_int(const char *obj_start, const char *obj_end,
 
     p += strlen(pattern);
 
-    while (p < obj_end &&
-           (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':'))
+    while (p < obj_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':'))
         p++;
 
     if (p >= obj_end)
@@ -318,19 +315,17 @@ static int json_extract_int(const char *obj_start, const char *obj_end,
     return 1;
 }
 
-static int json_extract_int_array(const char *obj_start, const char *obj_end,
-                                  const char *key,
+static int json_extract_int_array(const char* obj_start, const char* obj_end, const char* key,
 
-                                  int values[], size_t max_values,
-                                  size_t *out_count) {
+                                  int values[], size_t max_values, size_t* out_count) {
 
     char pattern[128];
 
-    const char *p;
+    const char* p;
 
-    const char *arr_end;
+    const char* arr_end;
 
-    char *value_end;
+    char* value_end;
 
     size_t count = 0;
 
@@ -343,8 +338,7 @@ static int json_extract_int_array(const char *obj_start, const char *obj_end,
 
     p += strlen(pattern);
 
-    while (p < obj_end &&
-           (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':'))
+    while (p < obj_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n' || *p == ':'))
         p++;
 
     if (p >= obj_end || *p != '[')
@@ -361,8 +355,7 @@ static int json_extract_int_array(const char *obj_start, const char *obj_end,
 
         long value;
 
-        while (p < arr_end &&
-               (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n'))
+        while (p < arr_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n'))
             p++;
 
         if (p >= arr_end)
@@ -373,16 +366,14 @@ static int json_extract_int_array(const char *obj_start, const char *obj_end,
 
         value = strtol(p, &value_end, 10);
 
-        if (value_end == p || value_end > arr_end || value > 2147483647L ||
-            count >= max_values)
+        if (value_end == p || value_end > arr_end || value > 2147483647L || count >= max_values)
             return 0;
 
         values[count++] = (int)value;
 
         p = value_end;
 
-        while (p < arr_end &&
-               (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n'))
+        while (p < arr_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n'))
             p++;
 
         if (p < arr_end) {
@@ -392,8 +383,7 @@ static int json_extract_int_array(const char *obj_start, const char *obj_end,
 
             p++;
 
-            while (p < arr_end &&
-                   (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n'))
+            while (p < arr_end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n'))
                 p++;
 
             if (p >= arr_end)
@@ -408,12 +398,11 @@ static int json_extract_int_array(const char *obj_start, const char *obj_end,
 
 /* JSONオブジェクト内の "script": [ ... ] 配列を抽出 */
 
-static int json_extract_script_array(const char *obj_start, const char *obj_end,
-                                     QuestData *qdata) {
+static int json_extract_script_array(const char* obj_start, const char* obj_end, QuestData* qdata) {
 
-    const char *p = strstr(obj_start, "\"script\"");
+    const char* p = strstr(obj_start, "\"script\"");
 
-    const char *arr_end;
+    const char* arr_end;
 
     char raw[MAX_LINE_LEN];
 
@@ -492,19 +481,19 @@ static int json_extract_script_array(const char *obj_start, const char *obj_end,
 
 /* quest.json から指定した quest_id のデータを読み込む */
 
-static int load_quest_from_json(int quest_id, QuestData *out_quest) {
+static int load_quest_from_json(int quest_id, QuestData* out_quest) {
 
-    FILE *fp = fopen("quest.json", "r");
+    FILE* fp = fopen("quest.json", "r");
 
-    char *buffer;
+    char* buffer;
 
     long file_size;
 
-    const char *cursor;
+    const char* cursor;
 
     size_t read_bytes;
 
-    const char *quests_key;
+    const char* quests_key;
 
     int has_kill_requirement;
 
@@ -528,7 +517,7 @@ static int load_quest_from_json(int quest_id, QuestData *out_quest) {
         return 0;
     }
 
-    buffer = (char *)malloc((size_t)file_size + 1);
+    buffer = (char*)malloc((size_t)file_size + 1);
 
     if (!buffer) {
 
@@ -562,9 +551,9 @@ static int load_quest_from_json(int quest_id, QuestData *out_quest) {
 
         int id = -1;
 
-        const char *p = cursor;
+        const char* p = cursor;
 
-        const char *obj_end = NULL;
+        const char* obj_end = NULL;
 
         while (*p != '\0') {
 
@@ -611,47 +600,34 @@ static int load_quest_from_json(int quest_id, QuestData *out_quest) {
 
             out_quest->id = id;
 
-            json_extract_string(cursor, obj_end, "title", out_quest->title,
-                                sizeof(out_quest->title));
+            json_extract_string(cursor, obj_end, "title", out_quest->title, sizeof(out_quest->title));
 
-            json_extract_string(cursor, obj_end, "client", out_quest->client,
-                                sizeof(out_quest->client));
+            json_extract_string(cursor, obj_end, "client", out_quest->client, sizeof(out_quest->client));
 
-            json_extract_string(cursor, obj_end, "description",
-                                out_quest->description,
-                                sizeof(out_quest->description));
+            json_extract_string(cursor, obj_end, "description", out_quest->description, sizeof(out_quest->description));
 
-            json_extract_string(cursor, obj_end, "condition",
-                                out_quest->condition,
-                                sizeof(out_quest->condition));
+            json_extract_string(cursor, obj_end, "condition", out_quest->condition, sizeof(out_quest->condition));
 
-            json_extract_string(cursor, obj_end, "reward", out_quest->reward,
-                                sizeof(out_quest->reward));
+            json_extract_string(cursor, obj_end, "reward", out_quest->reward, sizeof(out_quest->reward));
 
-            has_kill_requirement =
-                json_extract_int(cursor, obj_end, "kill_requirement",
-                                 &out_quest->kill_requirement);
+            has_kill_requirement = json_extract_int(cursor, obj_end, "kill_requirement", &out_quest->kill_requirement);
 
             if (has_kill_requirement && out_quest->kill_requirement > 0 &&
 
-                (!json_extract_int_array(cursor, obj_end, "kill_enemy_ids",
-                                         out_quest->kill_enemy_ids,
+                (!json_extract_int_array(cursor, obj_end, "kill_enemy_ids", out_quest->kill_enemy_ids,
 
-                                         MAX_KILL_TARGETS,
-                                         &out_quest->kill_enemy_count) ||
+                                         MAX_KILL_TARGETS, &out_quest->kill_enemy_count) ||
 
                  out_quest->kill_enemy_count == 0 ||
 
-                 !json_extract_string(cursor, obj_end, "kill_name",
-                                      out_quest->kill_name,
+                 !json_extract_string(cursor, obj_end, "kill_name", out_quest->kill_name,
 
                                       sizeof(out_quest->kill_name)) ||
                  out_quest->kill_name[0] == '\0')) {
 
                 free(buffer);
 
-                log_error("QUEST", "invalid kill configuration for quest %d",
-                          quest_id);
+                log_error("QUEST", "invalid kill configuration for quest %d", quest_id);
 
                 return 0;
             }
@@ -674,8 +650,7 @@ static int load_quest_from_json(int quest_id, QuestData *out_quest) {
 /* テキスト内のプレースホルダ ({KILL}, {REM_KILL:3}, {ITEM:19}, {NAME} 等)
  * を展開 */
 
-static void expand_quest_variables(const QuestData *qdata, const char *src,
-                                   char *dst, size_t dst_size) {
+static void expand_quest_variables(const QuestData* qdata, const char* src, char* dst, size_t dst_size) {
 
     int quest_id = qdata->id;
 
@@ -685,7 +660,7 @@ static void expand_quest_variables(const QuestData *qdata, const char *src,
 
         if (src[si] == '{') {
 
-            const char *close = strchr(src + si, '}');
+            const char* close = strchr(src + si, '}');
 
             if (close != NULL) {
 
@@ -711,35 +686,30 @@ static void expand_quest_variables(const QuestData *qdata, const char *src,
 
                     else if (strcmp(token, "CALL_NAME") == 0) {
 
-                        snprintf(replacement, sizeof(replacement), "%s",
-                                 call_name);
+                        snprintf(replacement, sizeof(replacement), "%s", call_name);
 
                     }
 
                     else if (strcmp(token, "KILL") == 0) {
 
-                        snprintf(replacement, sizeof(replacement), "%d",
-                                 quest_kill_count[quest_id]);
+                        snprintf(replacement, sizeof(replacement), "%d", quest_kill_count[quest_id]);
 
                     }
 
                     else if (strcmp(token, "KILL_REQUIRED") == 0) {
 
-                        snprintf(replacement, sizeof(replacement), "%d",
-                                 qdata->kill_requirement);
+                        snprintf(replacement, sizeof(replacement), "%d", qdata->kill_requirement);
 
                     }
 
                     else if (strcmp(token, "REMAINING_KILLS") == 0) {
 
-                        int remaining = qdata->kill_requirement -
-                                        quest_kill_count[quest_id];
+                        int remaining = qdata->kill_requirement - quest_kill_count[quest_id];
 
                         if (remaining < 0)
                             remaining = 0;
 
-                        snprintf(replacement, sizeof(replacement), "%d",
-                                 remaining);
+                        snprintf(replacement, sizeof(replacement), "%d", remaining);
 
                     }
 
@@ -760,9 +730,7 @@ static void expand_quest_variables(const QuestData *qdata, const char *src,
 
                         int item_id = atoi(token + 5);
 
-                        int count = (item_id >= 0 && item_id < 1000)
-                                        ? can_item[item_id]
-                                        : 0;
+                        int count = (item_id >= 0 && item_id < 1000) ? can_item[item_id] : 0;
 
                         snprintf(replacement, sizeof(replacement), "%d", count);
 
@@ -806,8 +774,7 @@ static void expand_quest_variables(const QuestData *qdata, const char *src,
 
 /* 現在の行位置から対応する ELSE または ENDIF までジャンプする */
 
-static int jump_to_else_or_endif(const QuestData *qdata, int current_pc,
-                                 int stop_at_else) {
+static int jump_to_else_or_endif(const QuestData* qdata, int current_pc, int stop_at_else) {
 
     int depth = 1;
 
@@ -815,7 +782,7 @@ static int jump_to_else_or_endif(const QuestData *qdata, int current_pc,
 
     while (pc < qdata->script_count) {
 
-        const char *line = qdata->script[pc];
+        const char* line = qdata->script[pc];
 
         while (*line == ' ' || *line == '\t')
             line++;
@@ -826,8 +793,7 @@ static int jump_to_else_or_endif(const QuestData *qdata, int current_pc,
 
         }
 
-        else if (strncmp(line, "ELSE", 4) == 0 &&
-                 (line[4] == '\0' || line[4] == ' ')) {
+        else if (strncmp(line, "ELSE", 4) == 0 && (line[4] == '\0' || line[4] == ' ')) {
 
             if (depth == 1 && stop_at_else) {
 
@@ -854,7 +820,7 @@ static int jump_to_else_or_endif(const QuestData *qdata, int current_pc,
 
 /* クエストの独自プログラム(スクリプト)を実行する仮想マシン */
 
-static int execute_quest_script(const QuestData *qdata) {
+static int execute_quest_script(const QuestData* qdata) {
 
     int pc = 0;
 
@@ -862,15 +828,14 @@ static int execute_quest_script(const QuestData *qdata) {
 
     while (pc < qdata->script_count) {
 
-        const char *raw_line = qdata->script[pc];
+        const char* raw_line = qdata->script[pc];
 
         while (*raw_line == ' ' || *raw_line == '\t')
             raw_line++;
 
         /* 空行・コメント行スキップ */
 
-        if (*raw_line == '\0' || *raw_line == '#' ||
-            strncmp(raw_line, "//", 2) == 0) {
+        if (*raw_line == '\0' || *raw_line == '#' || strncmp(raw_line, "//", 2) == 0) {
 
             pc++;
 
@@ -879,8 +844,7 @@ static int execute_quest_script(const QuestData *qdata) {
 
         /* 制御構文: ELSE / ENDIF */
 
-        if (strncmp(raw_line, "ELSE", 4) == 0 &&
-            (raw_line[4] == '\0' || raw_line[4] == ' ')) {
+        if (strncmp(raw_line, "ELSE", 4) == 0 && (raw_line[4] == '\0' || raw_line[4] == ' ')) {
 
             pc = jump_to_else_or_endif(qdata, pc, 0) + 1;
 
@@ -963,8 +927,7 @@ static int execute_quest_script(const QuestData *qdata) {
 
             if (sscanf(raw_line + 8, "%d >= %d", &item_id, &req) == 2) {
 
-                int has =
-                    (item_id >= 0 && item_id < 1000) ? can_item[item_id] : 0;
+                int has = (item_id >= 0 && item_id < 1000) ? can_item[item_id] : 0;
 
                 if (has >= req) {
 
@@ -1104,8 +1067,7 @@ static int execute_quest_script(const QuestData *qdata) {
 
             if (qdata->condition[0] != '\0') {
 
-                expand_quest_variables(qdata, qdata->condition, condition,
-                                       sizeof(condition));
+                expand_quest_variables(qdata, qdata->condition, condition, sizeof(condition));
 
                 printf("達成条件: %s\n", condition);
             }
@@ -1261,7 +1223,7 @@ static int execute_quest_script(const QuestData *qdata) {
 
             char buf[1024];
 
-            char *sep;
+            char* sep;
 
             char ans;
 
@@ -1335,8 +1297,7 @@ static int execute_quest_script(const QuestData *qdata) {
 
         else {
 
-            log_error("QUEST", "unknown script command in quest %d: %s",
-                      quest_id, raw_line);
+            log_error("QUEST", "unknown script command in quest %d: %s", quest_id, raw_line);
         }
 
         pc++;

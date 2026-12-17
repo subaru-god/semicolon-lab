@@ -15,9 +15,9 @@ static int g_next_spawn_id = 0;
 static int g_has_next_map = 0;
 static int g_inside_enter_map = 0;
 
-static int is_same_map_name(const char *a, const char *b) {
-    const char *p_a = a;
-    const char *p_b = b;
+static int is_same_map_name(const char* a, const char* b) {
+    const char* p_a = a;
+    const char* p_b = b;
 
     if (a == NULL || b == NULL)
         return 0;
@@ -26,20 +26,18 @@ static int is_same_map_name(const char *a, const char *b) {
 
     if (strncmp(p_a, "map/", 4) == 0 || strncmp(p_a, "map\\", 4) == 0)
         p_a += 4;
-    else if (strncmp(p_a, "map_data/", 9) == 0 ||
-             strncmp(p_a, "map_data\\", 9) == 0)
+    else if (strncmp(p_a, "map_data/", 9) == 0 || strncmp(p_a, "map_data\\", 9) == 0)
         p_a += 9;
 
     if (strncmp(p_b, "map/", 4) == 0 || strncmp(p_b, "map\\", 4) == 0)
         p_b += 4;
-    else if (strncmp(p_b, "map_data/", 9) == 0 ||
-             strncmp(p_b, "map_data\\", 9) == 0)
+    else if (strncmp(p_b, "map_data/", 9) == 0 || strncmp(p_b, "map_data\\", 9) == 0)
         p_b += 9;
 
     return strcmp(p_a, p_b) == 0;
 }
 
-static void request_map_transition(const char *next_map, int spawn_id) {
+static void request_map_transition(const char* next_map, int spawn_id) {
     strncpy(g_next_map_name, next_map, sizeof(g_next_map_name) - 1);
     g_next_map_name[sizeof(g_next_map_name) - 1] = '\0';
     g_next_spawn_id = spawn_id;
@@ -52,8 +50,8 @@ static void request_map_transition(const char *next_map, int spawn_id) {
 typedef struct {
     int width;
     int height;
-    int **grid;
-    char **event_id;
+    int** grid;
+    char** event_id;
     int player_x;
     int player_y;
     char current_map_name[256];
@@ -93,14 +91,12 @@ static void clear_pending_map_input(void) {
 #ifdef _WIN32
     HANDLE input = GetStdHandle(STD_INPUT_HANDLE);
 
-    while (
-        (GetAsyncKeyState('W') & 0x8000) || (GetAsyncKeyState('A') & 0x8000) ||
-        (GetAsyncKeyState('S') & 0x8000) || (GetAsyncKeyState('D') & 0x8000)) {
+    while ((GetAsyncKeyState('W') & 0x8000) || (GetAsyncKeyState('A') & 0x8000) || (GetAsyncKeyState('S') & 0x8000) ||
+           (GetAsyncKeyState('D') & 0x8000)) {
         Sleep(10);
     }
     if (input == INVALID_HANDLE_VALUE || !FlushConsoleInputBuffer(input)) {
-        log_error("MAP", "failed to clear console input buffer (error=%lu)",
-                  (unsigned long)GetLastError());
+        log_error("MAP", "failed to clear console input buffer (error=%lu)", (unsigned long)GetLastError());
     }
 #endif
 }
@@ -146,7 +142,7 @@ static int read_map_key(void) {
 #endif
 }
 
-static int ask_yes_no(const char *prompt, char default_on_eof) {
+static int ask_yes_no(const char* prompt, char default_on_eof) {
     char ans;
     do {
         printf("%s", prompt);
@@ -167,13 +163,12 @@ static int is_event_symbol(char ch) {
     return ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z'));
 }
 
-static int is_map_wall_at(const unsigned char *p) {
-    return p[0] == '#' || (p[0] == 0xEF && p[1] == 0xBC && p[2] == 0x83) ||
-           (p[0] == 0x81 && p[1] == 0x97);
+static int is_map_wall_at(const unsigned char* p) {
+    return p[0] == '#' || (p[0] == 0xEF && p[1] == 0xBC && p[2] == 0x83) || (p[0] == 0x81 && p[1] == 0x97);
 }
 
-static int is_map_data_line(const char *line) {
-    const unsigned char *p = (const unsigned char *)line;
+static int is_map_data_line(const char* line) {
+    const unsigned char* p = (const unsigned char*)line;
 
     while (*p) {
         if (is_map_wall_at(p))
@@ -190,16 +185,14 @@ static int is_map_data_line(const char *line) {
     return 0;
 }
 
-static int map_cell_count(const char *line) {
-    const unsigned char *p = (const unsigned char *)line;
+static int map_cell_count(const char* line) {
+    const unsigned char* p = (const unsigned char*)line;
     int count = 0;
 
     while (*p) {
-        if ((p[0] == 0xEF && p[1] == 0xBC && p[2] == 0x83) ||
-            (p[0] == 0xE3 && p[1] == 0x83 && p[2] == 0xBB))
+        if ((p[0] == 0xEF && p[1] == 0xBC && p[2] == 0x83) || (p[0] == 0xE3 && p[1] == 0x83 && p[2] == 0xBB))
             p += 3;
-        else if ((p[0] == 0x81 && (p[1] == 0x97 || p[1] == 0x45)) ||
-                 (p[0] >= 0xE0 && p[0] <= 0xEF))
+        else if ((p[0] == 0x81 && (p[1] == 0x97 || p[1] == 0x45)) || (p[0] >= 0xE0 && p[0] <= 0xEF))
             p += 2 + (p[0] >= 0xE0 && p[0] <= 0xEF);
         else if (p[0] >= 0xF0)
             p += 4;
@@ -212,19 +205,17 @@ static int map_cell_count(const char *line) {
     return count;
 }
 
-static char next_map_cell(const unsigned char **cursor) {
-    const unsigned char *p = *cursor;
+static char next_map_cell(const unsigned char** cursor) {
+    const unsigned char* p = *cursor;
     char cell;
 
     if (p[0] == '#') {
         cell = '#';
         p++;
-    } else if ((p[0] == 0xEF && p[1] == 0xBC && p[2] == 0x83) ||
-               (p[0] == 0x81 && p[1] == 0x97)) {
+    } else if ((p[0] == 0xEF && p[1] == 0xBC && p[2] == 0x83) || (p[0] == 0x81 && p[1] == 0x97)) {
         cell = '#';
         p += p[0] == 0x81 ? 2 : 3;
-    } else if ((p[0] == 0xE3 && p[1] == 0x83 && p[2] == 0xBB) ||
-               (p[0] == 0x81 && p[1] == 0x45)) {
+    } else if ((p[0] == 0xE3 && p[1] == 0x83 && p[2] == 0xBB) || (p[0] == 0x81 && p[1] == 0x45)) {
         cell = '.';
         p += p[0] == 0x81 ? 2 : 3;
     } else if (p[0] >= 0xF0) {
@@ -245,22 +236,21 @@ static char next_map_cell(const unsigned char **cursor) {
 }
 
 /* 引数: map = 確保対象のマップ、width/height = マップの幅と高さ */
-static int allocate_map(Map *map, int width, int height) {
+static int allocate_map(Map* map, int width, int height) {
     int y, i;
     map->width = width;
     map->height = height;
 
-    map->grid = (int **)malloc(sizeof(int *) * height);
-    map->event_id = (char **)malloc(sizeof(char *) * height);
+    map->grid = (int**)malloc(sizeof(int*) * height);
+    map->event_id = (char**)malloc(sizeof(char*) * height);
     if (!map->grid || !map->event_id) {
-        log_error("MAP", "failed to allocate map arrays (%dx%d)", width,
-                  height);
+        log_error("MAP", "failed to allocate map arrays (%dx%d)", width, height);
         return 0;
     }
 
     for (y = 0; y < height; y++) {
-        map->grid[y] = (int *)malloc(sizeof(int) * width);
-        map->event_id[y] = (char *)malloc(sizeof(char) * width);
+        map->grid[y] = (int*)malloc(sizeof(int) * width);
+        map->event_id[y] = (char*)malloc(sizeof(char) * width);
         if (!map->grid[y] || !map->event_id[y]) {
             for (i = 0; i < y; i++) {
                 free(map->grid[i]);
@@ -268,8 +258,7 @@ static int allocate_map(Map *map, int width, int height) {
             }
             free(map->grid);
             free(map->event_id);
-            log_error("MAP", "failed to allocate map row %d (%dx%d)", y, width,
-                      height);
+            log_error("MAP", "failed to allocate map row %d (%dx%d)", y, width, height);
             return 0;
         }
         memset(map->grid[y], 0, sizeof(int) * width);
@@ -278,7 +267,7 @@ static int allocate_map(Map *map, int width, int height) {
     return 1;
 }
 
-static void free_map(Map *map) {
+static void free_map(Map* map) {
     int y;
     if (map->grid) {
         for (y = 0; y < map->height; y++)
@@ -297,8 +286,8 @@ static void free_map(Map *map) {
 }
 
 /* 引数: item_id = CSVのアイテムID、out_item = 読み込み先 */
-static int load_map_item_info(int item_id, MapItemData *out_item) {
-    FILE *fp = fopen("アイテム.csv", "r");
+static int load_map_item_info(int item_id, MapItemData* out_item) {
+    FILE* fp = fopen("アイテム.csv", "r");
     char line[256], *token;
     if (fp == NULL)
         return 0;
@@ -332,8 +321,8 @@ static int load_map_item_info(int item_id, MapItemData *out_item) {
     return 0;
 }
 
-static int load_map_skill_info(int skill_id, MapSkillData *out_skill) {
-    FILE *fp = open_csv_file("技一覧.csv");
+static int load_map_skill_info(int skill_id, MapSkillData* out_skill) {
+    FILE* fp = open_csv_file("技一覧.csv");
     char line[512], *token;
     if (fp == NULL)
         return 0;
@@ -369,8 +358,7 @@ static int load_map_skill_info(int skill_id, MapSkillData *out_skill) {
     return 0;
 }
 
-static void open_magic_shop(const char *shop_title, const int skill_ids[],
-                            const int prices[], int count) {
+static void open_magic_shop(const char* shop_title, const int skill_ids[], const int prices[], int count) {
     MapSkillData skills[32];
     int valid_indices[32];
     int valid_count = 0;
@@ -394,14 +382,12 @@ static void open_magic_shop(const char *shop_title, const int skill_ids[],
         printf("                  %s (所持金: %d G)\n", shop_title, money);
         printf("==============================================================="
                "=======\n");
-        printf("  No. | %-22s | %-8s | %-6s | %-10s\n", "魔法・特技名", "価格",
-               "消費MP", "状態");
+        printf("  No. | %-22s | %-8s | %-6s | %-10s\n", "魔法・特技名", "価格", "消費MP", "状態");
         printf("------+------------------------+----------+--------+-----------"
                "-\n");
         for (i = 0; i < valid_count; i++) {
             int price = prices[valid_indices[i]];
-            printf("  %2d  | %-22s | %6d G | %6d | %-10s\n", i + 1,
-                   skills[i].name, price, skills[i].mp_cost,
+            printf("  %2d  | %-22s | %6d G | %6d | %-10s\n", i + 1, skills[i].name, price, skills[i].mp_cost,
                    can_magics[skills[i].id] ? "習得済み" : "未習得");
         }
         printf("   0  | 店を出る\n");
@@ -438,9 +424,9 @@ static void open_magic_shop(const char *shop_title, const int skill_ids[],
     cls();
 }
 
-static void prompt_save_on_map(const char *prompt, const char *map_name) {
+static void prompt_save_on_map(const char* prompt, const char* map_name) {
     if (ask_yes_no(prompt, 'n')) {
-        if (save(1, (char *)map_name) == 0) {
+        if (save(1, (char*)map_name) == 0) {
             echof("セーブが完了しました！\n");
         } else {
             echof("セーブに失敗しました。\n");
@@ -448,30 +434,27 @@ static void prompt_save_on_map(const char *prompt, const char *map_name) {
     }
 }
 
-static void heal_and_save_spot(const char *place_name, const char *map_name) {
+static void heal_and_save_spot(const char* place_name, const char* map_name) {
     cls();
     echof("%sで体を休めた！\n", place_name);
     player_rest_hp = player_max_hp;
     player_rest_mp = player_max_mp;
-    echof("HPとMPが全回復しました！（HP:%d/%d MP:%d/%d）\n", player_rest_hp,
-          player_max_hp, player_rest_mp, player_max_mp);
+    echof("HPとMPが全回復しました！（HP:%d/%d MP:%d/%d）\n", player_rest_hp, player_max_hp, player_rest_mp,
+          player_max_mp);
     prompt_save_on_map("冒険の記録をセーブしますか？ (y/n)：", map_name);
     cls();
 }
 
-static void show_status_and_save(const char *map_name) {
+static void show_status_and_save(const char* map_name) {
     set_cursor_visible(1);
     cls();
     printf("==================================================\n");
-    printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level,
-           player_exp);
-    printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n", player_rest_hp,
-           player_max_hp, player_rest_mp, player_max_mp, sum_ap);
+    printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
+    printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n", player_rest_hp, player_max_hp, player_rest_mp, player_max_mp,
+           sum_ap);
     printf("  所持金: %d G\n", money);
-    printf("  所持カギ: 雷[%s] 炎[%s] 氷[%s]  聖剣[%s]\n",
-           story_progress[SP_KEY_THUNDER] ? "済" : "未",
-           story_progress[SP_KEY_FLAME] ? "済" : "未",
-           story_progress[SP_KEY_ICE] ? "済" : "未",
+    printf("  所持カギ: 雷[%s] 炎[%s] 氷[%s]  聖剣[%s]\n", story_progress[SP_KEY_THUNDER] ? "済" : "未",
+           story_progress[SP_KEY_FLAME] ? "済" : "未", story_progress[SP_KEY_ICE] ? "済" : "未",
            story_progress[SP_GOT_SACRED_SWORD] ? "済" : "未");
     printf("==================================================\n");
     prompt_save_on_map("セーブしますか？ (y/n)：", map_name);
@@ -487,8 +470,8 @@ static void use_map_item(void) {
     for (i = 1; i < 1000; i++) {
         if (can_item[i] >= 1) {
             MapItemData temp;
-            if (load_map_item_info(i, &temp) && temp.parent_id >= 1 &&
-                temp.parent_id <= 3 && (temp.hp_heal > 0 || temp.mp_heal > 0)) {
+            if (load_map_item_info(i, &temp) && temp.parent_id >= 1 && temp.parent_id <= 3 &&
+                (temp.hp_heal > 0 || temp.mp_heal > 0)) {
                 items[count++] = temp;
                 if (count >= 100)
                     break;
@@ -504,9 +487,8 @@ static void use_map_item(void) {
 
     printf("\n--- 移動用アイテム一覧 ---\n");
     for (i = 0; i < count; i++) {
-        printf("%d. %s (所持数:%d) [回復 HP:%d / MP:%d]\n", i + 1,
-               items[i].name, can_item[items[i].id], items[i].hp_heal,
-               items[i].mp_heal);
+        printf("%d. %s (所持数:%d) [回復 HP:%d / MP:%d]\n", i + 1, items[i].name, can_item[items[i].id],
+               items[i].hp_heal, items[i].mp_heal);
     }
     printf("0. 戻る\n使用するアイテムを選択してください > ");
 
@@ -532,13 +514,13 @@ static void use_map_item(void) {
     player_rest_mp += items[choice].mp_heal;
     if (player_rest_mp > player_max_mp)
         player_rest_mp = player_max_mp;
-    echof("\n%s を使用した！ (HP:+%d / MP:+%d)\n", items[choice].name,
-          player_rest_hp - old_hp, player_rest_mp - old_mp);
+    echof("\n%s を使用した！ (HP:+%d / MP:+%d)\n", items[choice].name, player_rest_hp - old_hp,
+          player_rest_mp - old_mp);
     can_item[items[choice].id]--;
     cls();
 }
 
-static void get_console_dimensions(int *columns, int *rows) {
+static void get_console_dimensions(int* columns, int* rows) {
 #ifdef _WIN32
     CONSOLE_SCREEN_BUFFER_INFO info;
     HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
@@ -552,8 +534,7 @@ static void get_console_dimensions(int *columns, int *rows) {
 #elif defined(__unix__) || defined(__APPLE__)
     struct winsize size;
 
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_col > 0 &&
-        size.ws_row > 0) {
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &size) == 0 && size.ws_col > 0 && size.ws_row > 0) {
         *columns = size.ws_col;
         *rows = size.ws_row;
         return;
@@ -563,7 +544,7 @@ static void get_console_dimensions(int *columns, int *rows) {
     *rows = 25;
 }
 
-void display_map(const Map *map) {
+void display_map(const Map* map) {
     static int previous_columns = 0;
     static int previous_rows = 0;
     int x, y, i;
@@ -600,9 +581,8 @@ void display_map(const Map *map) {
     set_cursor_pos(0, 0);
 
     printf("==================== MAP ====================\n");
-    printf("Lv.%d  HP:%d/%d  MP:%d/%d  ATK:%d  %dG\n", player_level,
-           player_rest_hp, player_max_hp, player_rest_mp, player_max_mp, sum_ap,
-           money);
+    printf("Lv.%d  HP:%d/%d  MP:%d/%d  ATK:%d  %dG\n", player_level, player_rest_hp, player_max_hp, player_rest_mp,
+           player_max_mp, sum_ap, money);
     printf("---------------------------------------------\n");
     for (y = top; y < top + view_height; y++) {
         for (x = left; x < left + view_width; x++) {
@@ -628,8 +608,7 @@ void display_map(const Map *map) {
     printf("=============================================\n");
 
     if (show_view_range) {
-        printf("View: x=%d-%d y=%d-%d\n", left + 1, left + view_width, top + 1,
-               top + view_height);
+        printf("View: x=%d-%d y=%d-%d\n", left + 1, left + view_width, top + 1, top + view_height);
     }
 
     remaining_rows = rows - (view_height + 5 + show_view_range);
@@ -648,12 +627,10 @@ void display_map(const Map *map) {
 
 /* 引数: map = 出力先マップ、event_symbols/event_count =
  * イベント定義、event_descs = 説明文 */
-static void generate_random_map(Map *map, const char event_symbols[],
-                                int event_count, const char *event_descs[]) {
+static void generate_random_map(Map* map, const char event_symbols[], int event_count, const char* event_descs[]) {
     int x, y, i, width = 20, height = 10, rx, ry;
     if (!allocate_map(map, width, height)) {
-        log_error("MAP", "failed to allocate random map (%dx%d)", width,
-                  height);
+        log_error("MAP", "failed to allocate random map (%dx%d)", width, height);
         return;
     }
     strcpy(map->current_map_name, "ランダムマップ");
@@ -678,15 +655,12 @@ static void generate_random_map(Map *map, const char event_symbols[],
         while (attempts < 100) {
             rx = rand() % (width - 2) + 1;
             ry = rand() % (height - 2) + 1;
-            if ((rx != map->player_x || ry != map->player_y) &&
-                map->grid[ry][rx] == TILE_EMPTY) {
+            if ((rx != map->player_x || ry != map->player_y) && map->grid[ry][rx] == TILE_EMPTY) {
                 map->grid[ry][rx] = TILE_EVENT;
                 map->event_id[ry][rx] = event_symbols[i];
                 if (event_descs[i] && map->event_desc_count < MAX_EVENT_DESCS) {
-                    strncpy(map->event_descs[map->event_desc_count],
-                            event_descs[i], MAX_DESC_LEN - 1);
-                    map->event_descs[map->event_desc_count][MAX_DESC_LEN - 1] =
-                        '\0';
+                    strncpy(map->event_descs[map->event_desc_count], event_descs[i], MAX_DESC_LEN - 1);
+                    map->event_descs[map->event_desc_count][MAX_DESC_LEN - 1] = '\0';
                     map->event_desc_count++;
                 }
                 break;
@@ -697,8 +671,8 @@ static void generate_random_map(Map *map, const char event_symbols[],
 }
 
 /* 引数: map = 出力先マップ、filename = マップファイル、spawn_id = 開始位置 */
-int load_map_from_file(Map *map, const char *filename, int spawn_id) {
-    FILE *fp = fopen(filename, "r");
+int load_map_from_file(Map* map, const char* filename, int spawn_id) {
+    FILE* fp = fopen(filename, "r");
     char line[512], spawn_char = (char)('0' + spawn_id);
     int max_w = 0, h = 0, len, x, y = 0, is_map_part = 1;
 
@@ -732,8 +706,7 @@ int load_map_from_file(Map *map, const char *filename, int spawn_id) {
         return 0;
     }
     if (!allocate_map(map, max_w, h)) {
-        log_error("MAP", "failed to allocate map for %s (%dx%d)", filename,
-                  max_w, h);
+        log_error("MAP", "failed to allocate map for %s (%dx%d)", filename, max_w, h);
         fclose(fp);
         return 0;
     }
@@ -754,7 +727,7 @@ int load_map_from_file(Map *map, const char *filename, int spawn_id) {
         len = map_cell_count(line);
 
         if (is_map_part && y < h && len > 0 && is_map_data_line(line)) {
-            const unsigned char *cursor = (const unsigned char *)line;
+            const unsigned char* cursor = (const unsigned char*)line;
             for (x = 0; x < max_w; x++) {
                 if (x < len) {
                     char ch = next_map_cell(&cursor);
@@ -780,10 +753,8 @@ int load_map_from_file(Map *map, const char *filename, int spawn_id) {
         } else {
             is_map_part = 0;
             if (len > 0 && map->event_desc_count < MAX_EVENT_DESCS) {
-                strncpy(map->event_descs[map->event_desc_count], line,
-                        MAX_DESC_LEN - 1);
-                map->event_descs[map->event_desc_count][MAX_DESC_LEN - 1] =
-                    '\0';
+                strncpy(map->event_descs[map->event_desc_count], line, MAX_DESC_LEN - 1);
+                map->event_descs[map->event_desc_count][MAX_DESC_LEN - 1] = '\0';
                 map->event_desc_count++;
             }
         }
@@ -803,20 +774,17 @@ int load_map_from_file(Map *map, const char *filename, int spawn_id) {
  * ========================================================================= */
 
 typedef struct {
-    const char *map_name;
+    const char* map_name;
     int quest_id;
 } MapQuestEntry;
 
 /* マップ名とイベント記号 (J / K / L) から quest.json の quest_id を引く */
-static int find_quest_id_for_event(const char *map_name, char symbol) {
-    static const MapQuestEntry j_quests[] = {{MAP_FIRST_TO_SECOND, 1},
-                                             {MAP_SECOND_TO_THIRD_1, 5},
-                                             {MAP_FOURTH_TO_FIFTH_3, 8}};
-    static const MapQuestEntry k_quests[] = {{MAP_FIRST_TO_SECOND, 2},
-                                             {MAP_SECOND_TO_THIRD_1, 6}};
-    static const MapQuestEntry l_quests[] = {{MAP_FIRST_TO_SECOND, 3},
-                                             {MAP_SECOND_TO_THIRD_1, 9}};
-    const MapQuestEntry *table = NULL;
+static int find_quest_id_for_event(const char* map_name, char symbol) {
+    static const MapQuestEntry j_quests[] = {
+        {MAP_FIRST_TO_SECOND, 1}, {MAP_SECOND_TO_THIRD_1, 5}, {MAP_FOURTH_TO_FIFTH_3, 8}};
+    static const MapQuestEntry k_quests[] = {{MAP_FIRST_TO_SECOND, 2}, {MAP_SECOND_TO_THIRD_1, 6}};
+    static const MapQuestEntry l_quests[] = {{MAP_FIRST_TO_SECOND, 3}, {MAP_SECOND_TO_THIRD_1, 9}};
+    const MapQuestEntry* table = NULL;
     size_t count = 0, i;
 
     if (symbol == 'J') {
@@ -839,8 +807,7 @@ static int find_quest_id_for_event(const char *map_name, char symbol) {
 }
 
 /* 宝箱イベントの共通処理 */
-static void handle_treasure_chest(int sp_flag, int weapon_id, int item_id,
-                                  int item_count, const char *msg) {
+static void handle_treasure_chest(int sp_flag, int weapon_id, int item_id, int item_count, const char* msg) {
     if (!story_progress[sp_flag]) {
         story_progress[sp_flag] = 1;
         play_se("get_item.mp3");
@@ -855,7 +822,7 @@ static void handle_treasure_chest(int sp_flag, int weapon_id, int item_id,
 }
 
 /* 引数: symbol = イベント記号、map_name = 現在のマップファイル名 */
-static int handle_event_point(char symbol, const char *map_name) {
+static int handle_event_point(char symbol, const char* map_name) {
     set_cursor_visible(1);
     cls();
     switch (symbol) {
@@ -916,13 +883,11 @@ static int handle_event_point(char symbol, const char *map_name) {
             open_magic_shop("サードリィ魔導書屋", ids, prices, 6);
         } else if (is_same_map_name(map_name, MAP_FOURTH_TOWN)) {
             static const int ids[] = {3, 10, 17, 23, 45, 46, 26, 27};
-            static const int prices[] = {250, 250, 250, 250,
-                                         150, 250, 200, 200};
+            static const int prices[] = {250, 250, 250, 250, 150, 250, 200, 200};
             open_magic_shop("イーヨン魔導書屋", ids, prices, 8);
         } else if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
             static const int ids[] = {4, 11, 18, 48, 24, 25, 28, 29, 33, 35};
-            static const int prices[] = {500,  500, 500, 500, 600,
-                                         1200, 600, 600, 400, 800};
+            static const int prices[] = {500, 500, 500, 500, 600, 1200, 600, 600, 400, 800};
             open_magic_shop("フィファイナル大魔導書庫", ids, prices, 10);
         } else if (is_same_map_name(map_name, MAP_MAOU_CASTLE)) {
             if (!story_progress[SP_BOSS_MAOU]) {
@@ -940,8 +905,8 @@ static int handle_event_point(char symbol, const char *map_name) {
 
     case 'R': { // 宿屋・回復ポイント
         static const struct {
-            const char *map;
-            const char *spot;
+            const char* map;
+            const char* spot;
         } inns[] = {{MAP_THIRD_TOWN, "サードリィの宿屋"},
                     {MAP_FOURTH_TOWN, "イーヨンの宿屋"},
                     {MAP_FIFTH_TOWN, "フィファイナルの宿屋"},
@@ -985,9 +950,7 @@ static int handle_event_point(char symbol, const char *map_name) {
         if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
             if (story_progress[SP_GOT_SACRED_SWORD]) {
                 echof("聖剣の台座が静かに輝いている。\n");
-            } else if (story_progress[SP_KEY_THUNDER] &&
-                       story_progress[SP_KEY_FLAME] &&
-                       story_progress[SP_KEY_ICE]) {
+            } else if (story_progress[SP_KEY_THUNDER] && story_progress[SP_KEY_FLAME] && story_progress[SP_KEY_ICE]) {
                 echof("3つのカギが共鳴し、聖剣への道が開かれた！！\n");
                 play_se("get_item.mp3");
                 can_weapon[18] = 1;
@@ -1000,12 +963,9 @@ static int handle_event_point(char symbol, const char *map_name) {
             } else {
                 echof("聖剣への扉は固く閉ざされている。\n");
                 echof("それぞれのダンジョンが守っていた3つのカギが必要だ！\n");
-                echof("・雷のカギ（戦艦デュートリオン）: %s\n",
-                      story_progress[SP_KEY_THUNDER] ? "入手済み" : "未入手");
-                echof("・炎のカギ（地獄の門）          : %s\n",
-                      story_progress[SP_KEY_FLAME] ? "入手済み" : "未入手");
-                echof("・氷のカギ（大氷河期）          : %s\n",
-                      story_progress[SP_KEY_ICE] ? "入手済み" : "未入手");
+                echof("・雷のカギ（戦艦デュートリオン）: %s\n", story_progress[SP_KEY_THUNDER] ? "入手済み" : "未入手");
+                echof("・炎のカギ（地獄の門）          : %s\n", story_progress[SP_KEY_FLAME] ? "入手済み" : "未入手");
+                echof("・氷のカギ（大氷河期）          : %s\n", story_progress[SP_KEY_ICE] ? "入手済み" : "未入手");
             }
         }
         break;
@@ -1031,10 +991,9 @@ static int handle_event_point(char symbol, const char *map_name) {
                   "最後の街フィファイナル。\n四天王最後の一人「嵐の精霊」に注意"
                   "せよ！\n");
         } else if (is_same_map_name(map_name, MAP_DUNGEON_THUNDER)) {
-            handle_treasure_chest(
-                SP_TREASURE_DUET, 21, 11, 2,
-                "兵器庫の宝箱を開けた！\n雷属性最強武器【迅雷】と【ハイパーポー"
-                "ション】2個を手に入れた！\n");
+            handle_treasure_chest(SP_TREASURE_DUET, 21, 11, 2,
+                                  "兵器庫の宝箱を開けた！\n雷属性最強武器【迅雷】と【ハイパーポー"
+                                  "ション】2個を手に入れた！\n");
         } else if (is_same_map_name(map_name, MAP_DUNGEON_FLAME)) {
             handle_treasure_chest(SP_TREASURE_HELL, 20, 5, 2,
                                   "業火の宝箱を開けた！\n炎属性最強武器【業火】"
@@ -1186,8 +1145,7 @@ static int handle_event_point(char symbol, const char *map_name) {
             }
         } else if (is_same_map_name(map_name, MAP_MAOU_CASTLE)) {
             if (story_progress[SP_BOSS_TRIO_EVO] == 0) {
-                echof(
-                    "魔王の間へ続く通路で、進化した三銃士が立ち塞がった！！\n");
+                echof("魔王の間へ続く通路で、進化した三銃士が立ち塞がった！！\n");
                 echof("コード「よく来たな勇者」\n");
                 echof("エレメンタル「あんたにやられてから、私たちは強くなったわ"
                       "！」\n");
@@ -1341,10 +1299,8 @@ static int handle_event_point(char symbol, const char *map_name) {
                 return 0;
             }
         } else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_1)) {
-            request_map_transition(story_progress[SP_BOSS_FLAME_MAGE]
-                                       ? MAP_SECOND_TO_THIRD_2_AFTER
-                                       : MAP_SECOND_TO_THIRD_2,
-                                   0);
+            request_map_transition(
+                story_progress[SP_BOSS_FLAME_MAGE] ? MAP_SECOND_TO_THIRD_2_AFTER : MAP_SECOND_TO_THIRD_2, 0);
             return 0;
         } else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2) ||
                    is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2_AFTER)) {
@@ -1372,10 +1328,8 @@ static int handle_event_point(char symbol, const char *map_name) {
             request_map_transition(MAP_FOURTH_TO_FIFTH_2, 0);
             return 0;
         } else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_2)) {
-            request_map_transition(story_progress[SP_BOSS_STORM_SPIRIT]
-                                       ? MAP_FOURTH_TO_FIFTH_3_AFTER
-                                       : MAP_FOURTH_TO_FIFTH_3,
-                                   0);
+            request_map_transition(
+                story_progress[SP_BOSS_STORM_SPIRIT] ? MAP_FOURTH_TO_FIFTH_3_AFTER : MAP_FOURTH_TO_FIFTH_3, 0);
             return 0;
         } else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3) ||
                    is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3_AFTER)) {
@@ -1431,48 +1385,42 @@ static int handle_event_point(char symbol, const char *map_name) {
 
     case 'V': { // 前の町・エリアに戻るイベント
         static const struct {
-            const char *from_map;
-            const char *to_map;
-            const char *msg;
-        } back_transitions[] = {
-            {MAP_FIRST_TO_SECOND, MAP_FIRST_TOWN, "サイショームラへ戻った！\n"},
-            {MAP_SECOND_TOWN, MAP_FIRST_TO_SECOND, "セカンドラを出た！\n"},
-            {MAP_SECOND_TO_THIRD_1, MAP_SECOND_TOWN, "セカンドラへ戻った！\n"},
-            {MAP_SECOND_TO_THIRD_2, MAP_SECOND_TO_THIRD_1, NULL},
-            {MAP_SECOND_TO_THIRD_2_AFTER, MAP_SECOND_TO_THIRD_1, NULL},
-            {MAP_THIRD_TO_FOURTH_1, MAP_THIRD_TOWN, "サードリィへ戻った！\n"},
-            {MAP_THIRD_TO_FOURTH_2, MAP_THIRD_TO_FOURTH_1, NULL},
-            {MAP_FOURTH_TOWN, MAP_THIRD_TO_FOURTH_2, "イーヨンを出た！\n"},
-            {MAP_FOURTH_TO_FIFTH_1, MAP_FOURTH_TOWN, NULL},
-            {MAP_FOURTH_TO_FIFTH_2, MAP_FOURTH_TO_FIFTH_1, NULL},
-            {MAP_FOURTH_TO_FIFTH_3, MAP_FOURTH_TO_FIFTH_2, NULL},
-            {MAP_FOURTH_TO_FIFTH_3_AFTER, MAP_FOURTH_TO_FIFTH_2, NULL},
-            {MAP_DUNGEON_THUNDER, MAP_FIFTH_TOWN, "フィファイナルへ戻った！\n"},
-            {MAP_DUNGEON_FLAME, MAP_FIFTH_TOWN, "フィファイナルへ戻った！\n"},
-            {MAP_DUNGEON_ICE, MAP_FIFTH_TOWN, "フィファイナルへ戻った！\n"},
-            {MAP_MAOU_CASTLE, MAP_FIFTH_TOWN, "フィファイナルへ戻った！\n"},
-            {MAP_MOON, MAP_MAOU_CASTLE, "魔王城へ戻った！\n"},
-            {MAP_DARK_MOON, MAP_MOON, "月へ戻った！\n"}};
+            const char* from_map;
+            const char* to_map;
+            const char* msg;
+        } back_transitions[] = {{MAP_FIRST_TO_SECOND, MAP_FIRST_TOWN, "サイショームラへ戻った！\n"},
+                                {MAP_SECOND_TOWN, MAP_FIRST_TO_SECOND, "セカンドラを出た！\n"},
+                                {MAP_SECOND_TO_THIRD_1, MAP_SECOND_TOWN, "セカンドラへ戻った！\n"},
+                                {MAP_SECOND_TO_THIRD_2, MAP_SECOND_TO_THIRD_1, NULL},
+                                {MAP_SECOND_TO_THIRD_2_AFTER, MAP_SECOND_TO_THIRD_1, NULL},
+                                {MAP_THIRD_TO_FOURTH_1, MAP_THIRD_TOWN, "サードリィへ戻った！\n"},
+                                {MAP_THIRD_TO_FOURTH_2, MAP_THIRD_TO_FOURTH_1, NULL},
+                                {MAP_FOURTH_TOWN, MAP_THIRD_TO_FOURTH_2, "イーヨンを出た！\n"},
+                                {MAP_FOURTH_TO_FIFTH_1, MAP_FOURTH_TOWN, NULL},
+                                {MAP_FOURTH_TO_FIFTH_2, MAP_FOURTH_TO_FIFTH_1, NULL},
+                                {MAP_FOURTH_TO_FIFTH_3, MAP_FOURTH_TO_FIFTH_2, NULL},
+                                {MAP_FOURTH_TO_FIFTH_3_AFTER, MAP_FOURTH_TO_FIFTH_2, NULL},
+                                {MAP_DUNGEON_THUNDER, MAP_FIFTH_TOWN, "フィファイナルへ戻った！\n"},
+                                {MAP_DUNGEON_FLAME, MAP_FIFTH_TOWN, "フィファイナルへ戻った！\n"},
+                                {MAP_DUNGEON_ICE, MAP_FIFTH_TOWN, "フィファイナルへ戻った！\n"},
+                                {MAP_MAOU_CASTLE, MAP_FIFTH_TOWN, "フィファイナルへ戻った！\n"},
+                                {MAP_MOON, MAP_MAOU_CASTLE, "魔王城へ戻った！\n"},
+                                {MAP_DARK_MOON, MAP_MOON, "月へ戻った！\n"}};
         size_t i;
 
         if (is_same_map_name(map_name, MAP_THIRD_TOWN)) {
             echof("サードリィを出た！\n");
-            request_map_transition(story_progress[SP_BOSS_FLAME_MAGE]
-                                       ? MAP_SECOND_TO_THIRD_2_AFTER
-                                       : MAP_SECOND_TO_THIRD_2,
-                                   1);
+            request_map_transition(
+                story_progress[SP_BOSS_FLAME_MAGE] ? MAP_SECOND_TO_THIRD_2_AFTER : MAP_SECOND_TO_THIRD_2, 1);
             return 0;
         }
         if (is_same_map_name(map_name, MAP_FIFTH_TOWN)) {
             echof("フィファイナルを出た！\n");
-            request_map_transition(story_progress[SP_BOSS_STORM_SPIRIT]
-                                       ? MAP_FOURTH_TO_FIFTH_3_AFTER
-                                       : MAP_FOURTH_TO_FIFTH_3,
-                                   1);
+            request_map_transition(
+                story_progress[SP_BOSS_STORM_SPIRIT] ? MAP_FOURTH_TO_FIFTH_3_AFTER : MAP_FOURTH_TO_FIFTH_3, 1);
             return 0;
         }
-        for (i = 0; i < sizeof(back_transitions) / sizeof(back_transitions[0]);
-             i++) {
+        for (i = 0; i < sizeof(back_transitions) / sizeof(back_transitions[0]); i++) {
             if (is_same_map_name(map_name, back_transitions[i].from_map)) {
                 if (back_transitions[i].msg)
                     echof("%s", back_transitions[i].msg);
@@ -1493,8 +1441,7 @@ static int handle_event_point(char symbol, const char *map_name) {
 
 /* 引数: map = 現在のマップ、key = 入力キー、has_enemy =
  * 敵の有無、enemy_ids/enemy_count = 敵一覧 */
-int move_player(Map *map, char key, int has_enemy, const int enemy_ids[],
-                int enemy_count, double encounter_rate) {
+int move_player(Map* map, char key, int has_enemy, const int enemy_ids[], int enemy_count, double encounter_rate) {
     int next_x = map->player_x, next_y = map->player_y;
 
     switch (key) {
@@ -1531,8 +1478,7 @@ int move_player(Map *map, char key, int has_enemy, const int enemy_ids[],
         return 1;
     }
 
-    if (next_x < 0 || next_x >= map->width || next_y < 0 ||
-        next_y >= map->height)
+    if (next_x < 0 || next_x >= map->width || next_y < 0 || next_y >= map->height)
         return 1;
     if (map->grid[next_y][next_x] == TILE_WALL)
         return 1;
@@ -1542,8 +1488,7 @@ int move_player(Map *map, char key, int has_enemy, const int enemy_ids[],
 
     if (map->grid[next_y][next_x] == TILE_EVENT) {
         clear_pending_map_input();
-        if (!handle_event_point(map->event_id[next_y][next_x],
-                                map->current_map_name))
+        if (!handle_event_point(map->event_id[next_y][next_x], map->current_map_name))
             return 0;
         if (game_finished)
             return 0;
@@ -1562,11 +1507,10 @@ int move_player(Map *map, char key, int has_enemy, const int enemy_ids[],
     return 1;
 }
 
-static void start_map_mode_single(const char *filename, int spawn_id,
-                                  int has_enemy, va_list args) {
+static void start_map_mode_single(const char* filename, int spawn_id, int has_enemy, va_list args) {
     Map map;
     char key, event_symbols[32];
-    const char *event_descs[32];
+    const char* event_descs[32];
     int enemy_ids[64], enemy_count = 0, event_count = 0, eid;
     double encounter_rate = 0.05;
 
@@ -1586,7 +1530,7 @@ static void start_map_mode_single(const char *filename, int spawn_id,
             if (sym == -1)
                 break;
             event_symbols[event_count] = (char)sym;
-            event_descs[event_count] = va_arg(args, char *);
+            event_descs[event_count] = va_arg(args, char*);
             event_count++;
         }
         generate_random_map(&map, event_symbols, event_count, event_descs);
@@ -1598,8 +1542,7 @@ static void start_map_mode_single(const char *filename, int spawn_id,
     }
 
     is_currently_in_map = 1;
-    strncpy(current_active_map, map.current_map_name,
-            sizeof(current_active_map) - 1);
+    strncpy(current_active_map, map.current_map_name, sizeof(current_active_map) - 1);
     current_active_map[sizeof(current_active_map) - 1] = '\0';
     auto_save(1, current_active_map);
 
@@ -1607,8 +1550,7 @@ static void start_map_mode_single(const char *filename, int spawn_id,
         set_cursor_visible(0);
         display_map(&map);
         key = (char)read_map_key();
-        if (!move_player(&map, key, has_enemy, enemy_ids, enemy_count,
-                         encounter_rate))
+        if (!move_player(&map, key, has_enemy, enemy_ids, enemy_count, encounter_rate))
             break;
     }
 
@@ -1618,24 +1560,19 @@ static void start_map_mode_single(const char *filename, int spawn_id,
     cls();
 }
 
-static void run_map_with_config(const char *map_name, int spawn_id) {
+static void run_map_with_config(const char* map_name, int spawn_id) {
     if (is_same_map_name(map_name, MAP_FIRST_TO_SECOND)) {
         start_map_mode(MAP_FIRST_TO_SECOND, spawn_id, 1, 1, 7, 13, -1, 0.10);
-    } else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_1) ||
-               is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2) ||
+    } else if (is_same_map_name(map_name, MAP_SECOND_TO_THIRD_1) || is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2) ||
                is_same_map_name(map_name, MAP_SECOND_TO_THIRD_2_AFTER)) {
         start_map_mode(map_name, spawn_id, 1, 13, 7, 1, 2, 8, 14, -1, 0.08);
     } else if (is_same_map_name(map_name, MAP_THIRD_TO_FOURTH_1)) {
-        start_map_mode(MAP_THIRD_TO_FOURTH_1, spawn_id, 1, 2, 8, 14, 4, 10, 16,
-                       -1, 0.05);
+        start_map_mode(MAP_THIRD_TO_FOURTH_1, spawn_id, 1, 2, 8, 14, 4, 10, 16, -1, 0.05);
     } else if (is_same_map_name(map_name, MAP_THIRD_TO_FOURTH_2)) {
-        start_map_mode(MAP_THIRD_TO_FOURTH_2, spawn_id, 1, 2, 8, 14, 4, 10, 16,
-                       -1, 0.08);
-    } else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_1) ||
-               is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_2) ||
+        start_map_mode(MAP_THIRD_TO_FOURTH_2, spawn_id, 1, 2, 8, 14, 4, 10, 16, -1, 0.08);
+    } else if (is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_1) || is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_2) ||
                is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3) ||
-               is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3_AFTER) ||
-               is_same_map_name(map_name, MAP_MAOU_CASTLE)) {
+               is_same_map_name(map_name, MAP_FOURTH_TO_FIFTH_3_AFTER) || is_same_map_name(map_name, MAP_MAOU_CASTLE)) {
         start_map_mode(map_name, spawn_id, 1, 4, 10, 16, 28, -1, 0.08);
     } else if (is_same_map_name(map_name, MAP_DUNGEON_THUNDER)) {
         start_map_mode(MAP_DUNGEON_THUNDER, spawn_id, 1, 14, 16, 17, -1, 0.10);
@@ -1663,7 +1600,7 @@ static void process_pending_map_transitions(void) {
     }
 }
 
-void enter_map_by_name(const char *map_name, int spawn_id) {
+void enter_map_by_name(const char* map_name, int spawn_id) {
     int prev_inside = g_inside_enter_map;
     g_inside_enter_map = 1;
     request_map_transition(map_name, spawn_id);
@@ -1672,7 +1609,7 @@ void enter_map_by_name(const char *map_name, int spawn_id) {
 }
 
 /* 引数: ファイル名、出現位置ID、敵の有無、敵IDの順に指定し、敵IDは-1で終了 */
-void start_map_mode(const char *filename, int spawn_id, int has_enemy, ...) {
+void start_map_mode(const char* filename, int spawn_id, int has_enemy, ...) {
     va_list args;
     va_start(args, has_enemy);
     start_map_mode_single(filename, spawn_id, has_enemy, args);

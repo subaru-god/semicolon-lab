@@ -18,8 +18,8 @@ extern int level_of_story;
 */
 
 /* 引数: item_id = CSVのアイテムID、out_item = 読み込み先 */
-static int load_shop_item_info(int item_id, ShopItemData *out_item) {
-    FILE *fp = fopen("アイテム.csv", "r");
+static int load_shop_item_info(int item_id, ShopItemData* out_item) {
+    FILE* fp = fopen("アイテム.csv", "r");
     char line[256], *token;
     if (fp == NULL)
         return 0;
@@ -59,8 +59,8 @@ static int load_shop_item_info(int item_id, ShopItemData *out_item) {
 }
 
 /* 引数: weapon_id = CSVの武器ID、out_weapon = 読み込み先 */
-static int load_shop_weapon_info(int weapon_id, ShopWeaponData *out_weapon) {
-    FILE *fp = fopen("武器.csv", "r");
+static int load_shop_weapon_info(int weapon_id, ShopWeaponData* out_weapon) {
+    FILE* fp = fopen("武器.csv", "r");
     char line[512], *token;
     int k;
     if (fp == NULL)
@@ -95,8 +95,7 @@ static int load_shop_weapon_info(int weapon_id, ShopWeaponData *out_weapon) {
                 out_weapon->power_hard = atoi(token);
             for (k = 0; k < 4; k++)
                 token = strtok(NULL, ",");
-            out_weapon->price =
-                (token && strlen(token) > 0) ? atoi(token) : 200;
+            out_weapon->price = (token && strlen(token) > 0) ? atoi(token) : 200;
             fclose(fp);
             return 1;
         }
@@ -114,16 +113,14 @@ static void print_item_table(const ShopItemData items[], int count) {
     printf("                         道具屋 (所持金: %d G)\n", money);
     printf("==================================================================="
            "===\n");
-    printf("  No. | %-20s | %-8s | %-6s | %-18s\n", "アイテム名", "価格",
-           "所持数", "回復効果");
+    printf("  No. | %-20s | %-8s | %-6s | %-18s\n", "アイテム名", "価格", "所持数", "回復効果");
     printf("------+----------------------+----------+--------+-----------------"
            "---\n");
 
     for (i = 0; i < count; i++) {
         heal_buf[0] = '\0';
         if (items[i].hp_heal > 0 && items[i].mp_heal > 0)
-            sprintf(heal_buf, "HP:+%d MP:+%d", items[i].hp_heal,
-                    items[i].mp_heal);
+            sprintf(heal_buf, "HP:+%d MP:+%d", items[i].hp_heal, items[i].mp_heal);
         else if (items[i].hp_heal > 0)
             sprintf(heal_buf, "HP:+%d", items[i].hp_heal);
         else if (items[i].mp_heal > 0)
@@ -131,8 +128,8 @@ static void print_item_table(const ShopItemData items[], int count) {
         else
             strcpy(heal_buf, "なし");
 
-        printf("  %2d  | %-20s | %6d G | %4d 個 | %-18s\n", i + 1,
-               items[i].name, items[i].price, can_item[items[i].id], heal_buf);
+        printf("  %2d  | %-20s | %6d G | %4d 個 | %-18s\n", i + 1, items[i].name, items[i].price, can_item[items[i].id],
+               heal_buf);
     }
     printf("   0  | 店を出る\n");
     printf("==================================================================="
@@ -148,8 +145,7 @@ static void print_weapon_table(const ShopWeaponData weapons[], int count) {
     printf("                         武器屋 (所持金: %d G)\n", money);
     printf("==================================================================="
            "===\n");
-    printf("  No. | %-20s | %-8s | %-6s | %-10s\n", "武器名", "価格", "威力",
-           "状態");
+    printf("  No. | %-20s | %-8s | %-6s | %-10s\n", "武器名", "価格", "威力", "状態");
     printf("------+----------------------+----------+--------+-----------------"
            "---\n");
 
@@ -160,8 +156,7 @@ static void print_weapon_table(const ShopWeaponData weapons[], int count) {
         else if (level_of_story == 3)
             pwr = weapons[i].power_hard;
 
-        printf("  %2d  | %-20s | %6d G | %6d | %-10s\n", i + 1, weapons[i].name,
-               weapons[i].price, pwr,
+        printf("  %2d  | %-20s | %6d G | %6d | %-10s\n", i + 1, weapons[i].name, weapons[i].price, pwr,
                can_weapon[weapons[i].id] ? "所持済み" : "未所持");
     }
     printf("   0  | 店を出る\n");
@@ -301,8 +296,7 @@ int all_shop(int first_item_id, ...) {
         }
     }
     while ((id = va_arg(args, int)) != -1) {
-        if (weapon_count < 100 &&
-            load_shop_weapon_info(id, &weapons[weapon_count]))
+        if (weapon_count < 100 && load_shop_weapon_info(id, &weapons[weapon_count]))
             weapon_count++;
     }
     va_end(args);

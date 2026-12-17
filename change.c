@@ -20,10 +20,10 @@ typedef struct {
 } WeaponData;
 
 /* 引数: weapon_id = CSVの武器ID、out_weapon = 読み込み先 */
-static int load_weapon_info(int weapon_id, WeaponData *out_weapon) {
-    FILE *fp = fopen("武器.csv", "r");
+static int load_weapon_info(int weapon_id, WeaponData* out_weapon) {
+    FILE* fp = fopen("武器.csv", "r");
     char line[256];
-    char *token;
+    char* token;
 
     if (fp == NULL)
         return 0;
@@ -57,8 +57,7 @@ static int load_weapon_info(int weapon_id, WeaponData *out_weapon) {
                 out_weapon->power_hard = atoi(token);
             token = strtok(NULL, ",");
             if (token) {
-                strncpy(out_weapon->remark, token,
-                        sizeof(out_weapon->remark) - 1);
+                strncpy(out_weapon->remark, token, sizeof(out_weapon->remark) - 1);
                 out_weapon->remark[sizeof(out_weapon->remark) - 1] = '\0';
             }
             fclose(fp);
@@ -69,7 +68,7 @@ static int load_weapon_info(int weapon_id, WeaponData *out_weapon) {
     return 0;
 }
 
-static int get_weapon_power(const WeaponData *weapon) {
+static int get_weapon_power(const WeaponData* weapon) {
     if (level_of_story == 1)
         return weapon->power_easy;
     if (level_of_story == 3)
@@ -77,7 +76,7 @@ static int get_weapon_power(const WeaponData *weapon) {
     return weapon->power_normal;
 }
 
-static void equip_weapon(const WeaponData *weapon) {
+static void equip_weapon(const WeaponData* weapon) {
     current_weapon_id = weapon->id;
     sum_ap = get_weapon_power(weapon) + ap;
 }
@@ -95,8 +94,7 @@ void change(int weapon_id) {
     }
 
     for (i = 1; i < 1000; i++) {
-        if (can_weapon[i] == 1 &&
-            load_weapon_info(i, &available_weapons[count])) {
+        if (can_weapon[i] == 1 && load_weapon_info(i, &available_weapons[count])) {
             if (++count >= 100)
                 break;
         }
@@ -136,7 +134,6 @@ void change(int weapon_id) {
 
     choice--;
     equip_weapon(&available_weapons[choice]);
-    echof("\n%s を装備しました！（攻撃力: %d）\n",
-          available_weapons[choice].name, sum_ap);
+    echof("\n%s を装備しました！（攻撃力: %d）\n", available_weapons[choice].name, sum_ap);
     cls();
 }

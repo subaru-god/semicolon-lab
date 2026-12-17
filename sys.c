@@ -27,7 +27,7 @@ static void wait_for_input_line(void) {
     } while (input != '\n' && input != EOF);
 }
 
-static void echof_v(const char *format, va_list args, int wait_for_input) {
+static void echof_v(const char* format, va_list args, int wait_for_input) {
 #ifdef _WIN32
     char text_buffer[1024];
     char clean_buffer[2048];
@@ -65,8 +65,7 @@ static void echof_v(const char *format, va_list args, int wait_for_input) {
     // 話速($s.Rate) と 音量($s.Volume) を設定する例
     if (echof_process != NULL) {
         process_state = 0;
-        if (GetExitCodeProcess(echof_process, &process_state) &&
-            process_state == STILL_ACTIVE) {
+        if (GetExitCodeProcess(echof_process, &process_state) && process_state == STILL_ACTIVE) {
             TerminateProcess(echof_process, 0);
         }
         CloseHandle(echof_process);
@@ -84,14 +83,12 @@ static void echof_v(const char *format, va_list args, int wait_for_input) {
     startup_info.cb = sizeof(startup_info);
     memset(&process_info, 0, sizeof(process_info));
 
-    if (CreateProcessA(NULL, command_buffer, NULL, NULL, FALSE,
-                       CREATE_NO_WINDOW, NULL, NULL, &startup_info,
+    if (CreateProcessA(NULL, command_buffer, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &startup_info,
                        &process_info)) {
         echof_process = process_info.hProcess;
         CloseHandle(process_info.hThread);
     } else {
-        log_error("AUDIO", "failed to start speech command: error %lu",
-                  GetLastError());
+        log_error("AUDIO", "failed to start speech command: error %lu", GetLastError());
     }
 
     // 画面には元のテキスト（改行あり）を表示
@@ -109,14 +106,14 @@ static void echof_v(const char *format, va_list args, int wait_for_input) {
 #endif
 }
 
-void echof(const char *format, ...) {
+void echof(const char* format, ...) {
     va_list args;
     va_start(args, format);
     echof_v(format, args, 1);
     va_end(args);
 }
 
-void echof_skip(const char *format, ...) {
+void echof_skip(const char* format, ...) {
     va_list args;
     va_start(args, format);
     echof_v(format, args, 0);
@@ -124,24 +121,21 @@ void echof_skip(const char *format, ...) {
 }
 
 /* BGM再生開始 (ファイル名指定) */
-static const char *resolve_audio_path(const char *filename, char *resolved,
-                                      size_t resolved_size) {
+static const char* resolve_audio_path(const char* filename, char* resolved, size_t resolved_size) {
     if (filename == NULL || filename[0] == '\0')
         return filename;
-    if (strncmp(filename, "audio/", 6) == 0 ||
-        strncmp(filename, "audio\\", 6) == 0)
+    if (strncmp(filename, "audio/", 6) == 0 || strncmp(filename, "audio\\", 6) == 0)
         return filename;
     if (snprintf(resolved, resolved_size, "audio/%s", filename) < 0)
         return filename;
     return resolved;
 }
 
-void play_bgm(const char *filename) {
+void play_bgm(const char* filename) {
 #ifdef _WIN32
     char cmd[512];
     char resolved[512];
-    const char *audio_path =
-        resolve_audio_path(filename, resolved, sizeof(resolved));
+    const char* audio_path = resolve_audio_path(filename, resolved, sizeof(resolved));
 
     /* 既に鳴っているBGMがあれば停止して閉じる */
     mciSendString("stop my_bgm", NULL, 0, NULL);
@@ -170,8 +164,8 @@ void play_bgm(const char *filename) {
 static int se_open[SE_CHANNEL_COUNT] = {0};
 static int se_next_channel = 0;
 
-static int is_wav_file(const char *filename) {
-    const char *extension = strrchr(filename, '.');
+static int is_wav_file(const char* filename) {
+    const char* extension = strrchr(filename, '.');
 
     if (extension == NULL) {
         return 0;
@@ -187,13 +181,12 @@ static int is_wav_file(const char *filename) {
 }
 
 /* SEを一度だけ再生する */
-void play_se(const char *filename) {
+void play_se(const char* filename) {
 #ifdef _WIN32
     char alias[32];
     char command[1024];
     char resolved[512];
-    const char *audio_path =
-        resolve_audio_path(filename, resolved, sizeof(resolved));
+    const char* audio_path = resolve_audio_path(filename, resolved, sizeof(resolved));
     char status[32];
     int channel;
     int i;
@@ -223,10 +216,8 @@ void play_se(const char *filename) {
 
         sprintf(command, "status %s mode", alias);
 
-        if (mciSendStringA(command, status, sizeof(status), NULL) != 0 ||
-            strcmp(status, "playing") != 0) {
-            if (mciSendStringA(command, status, sizeof(status), NULL) != 0 ||
-                strcmp(status, "playing") != 0) {
+        if (mciSendStringA(command, status, sizeof(status), NULL) != 0 || strcmp(status, "playing") != 0) {
+            if (mciSendStringA(command, status, sizeof(status), NULL) != 0 || strcmp(status, "playing") != 0) {
                 sprintf(command, "close %s", alias);
                 mciSendStringA(command, NULL, 0, NULL);
 
@@ -257,11 +248,9 @@ void play_se(const char *filename) {
     sprintf(alias, "se_%d", channel);
 
     if (is_wav_file(audio_path)) {
-        sprintf(command, "open \"%s\" type waveaudio alias %s", audio_path,
-                alias);
+        sprintf(command, "open \"%s\" type waveaudio alias %s", audio_path, alias);
     } else {
-        sprintf(command, "open \"%s\" type mpegvideo alias %s", audio_path,
-                alias);
+        sprintf(command, "open \"%s\" type mpegvideo alias %s", audio_path, alias);
     }
 
     if (mciSendStringA(command, NULL, 0, NULL) != 0) {
@@ -325,8 +314,7 @@ void cls(void) {
     if (GetConsoleScreenBufferInfo(output, &info)) {
         DWORD cells = (DWORD)info.dwSize.X * (DWORD)info.dwSize.Y;
         FillConsoleOutputCharacterA(output, ' ', cells, origin, &written);
-        FillConsoleOutputAttribute(output, info.wAttributes, cells, origin,
-                                   &written);
+        FillConsoleOutputAttribute(output, info.wAttributes, cells, origin, &written);
         SetConsoleCursorPosition(output, origin);
         return;
     }
@@ -357,8 +345,7 @@ int seek_level(void) {
     }
 
     // 逆算式: L = ((E - B) / A) ^ (1 / k) + 1
-    calculated_level =
-        pow(((double)player_exp - EXP_B) / EXP_A, 1.0 / EXP_K) + 1.0;
+    calculated_level = pow(((double)player_exp - EXP_B) / EXP_A, 1.0 / EXP_K) + 1.0;
 
     if (player_level != (int)calculated_level) {
         player_level = (int)calculated_level;
@@ -382,14 +369,11 @@ int seek_level(void) {
         level_progress = player_level - 1;
         old_max_hp = player_max_hp;
         old_max_mp = player_max_mp;
-        player_max_hp =
-            100 + 10 * level_progress + level_progress * level_progress / 10;
-        player_max_mp =
-            50 + 2 * level_progress + level_progress * level_progress / 50;
+        player_max_hp = 100 + 10 * level_progress + level_progress * level_progress / 10;
+        player_max_mp = 50 + 2 * level_progress + level_progress * level_progress / 50;
         hp_increase = player_max_hp - old_max_hp;
         mp_increase = player_max_mp - old_max_mp;
-        echof("HPが+%dで%dになった！MPが+%dで%dになった！\n", hp_increase,
-              player_max_hp, mp_increase, player_max_mp);
+        echof("HPが+%dで%dになった！MPが+%dで%dになった！\n", hp_increase, player_max_hp, mp_increase, player_max_mp);
 
         player_rest_mp = player_max_mp;
         player_rest_hp = player_max_hp;
@@ -401,9 +385,11 @@ int seek_level(void) {
 }
 
 // atk^2 / (atk + def) の計算
-int calc_atk_def(int atk, int def) { return atk * atk / (atk + def); }
+int calc_atk_def(int atk, int def) {
+    return atk * atk / (atk + def);
+}
 
-static int write_int_array(FILE *fp, const int values[], size_t count) {
+static int write_int_array(FILE* fp, const int values[], size_t count) {
     size_t i;
     for (i = 0; i < count; i++) {
         if (fprintf(fp, "%d%c", values[i], i + 1 == count ? '\n' : ' ') < 0) {
@@ -413,7 +399,7 @@ static int write_int_array(FILE *fp, const int values[], size_t count) {
     return 0;
 }
 
-static int read_int_array(FILE *fp, int values[], size_t count) {
+static int read_int_array(FILE* fp, int values[], size_t count) {
     char first_value[16];
     char extra_character;
     int first_integer;
@@ -447,22 +433,20 @@ static int ensure_save_directory(void) {
 #ifdef _WIN32
     if (GetFileAttributesA("save_data") == (DWORD)-1) {
         if (create_save_directory("save_data") != 0 && errno != EEXIST) {
-            log_error("SAVE", "failed to create save_data directory (errno=%d)",
-                      errno);
+            log_error("SAVE", "failed to create save_data directory (errno=%d)", errno);
             return -1;
         }
     }
 #else
     if (create_save_directory("save_data") != 0 && errno != EEXIST) {
-        log_error("SAVE", "failed to create save_data directory (errno=%d)",
-                  errno);
+        log_error("SAVE", "failed to create save_data directory (errno=%d)", errno);
         return -1;
     }
 #endif
     return 0;
 }
 
-static int save_file_exists(const char *path) {
+static int save_file_exists(const char* path) {
 #ifdef _WIN32
     return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
 #else
@@ -471,9 +455,8 @@ static int save_file_exists(const char *path) {
 #endif
 }
 
-static int save_to_file(const char *path, int is_open_map,
-                        const char *map_name) {
-    FILE *fp = fopen(path, "w");
+static int save_to_file(const char* path, int is_open_map, const char* map_name) {
+    FILE* fp = fopen(path, "w");
     if (fp == NULL) {
         return -1;
     }
@@ -495,8 +478,7 @@ static int save_to_file(const char *path, int is_open_map,
     fprintf(fp, "%d\n", m_sum_ap);
     fprintf(fp, "%d\n", current_weapon_id);
     if (write_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 ||
-        write_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 ||
-        write_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
+        write_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 || write_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
         fclose(fp);
         return -1;
     }
@@ -504,15 +486,14 @@ static int save_to_file(const char *path, int is_open_map,
 
     if (is_open_map == 1 && map_name != NULL && map_name[0] != '\0') {
         fprintf(fp, "%d\n", is_open_map);
-        fputs_string((char *)map_name, fp);
+        fputs_string((char*)map_name, fp);
         fprintf(fp, "0\n");
     } else {
         fprintf(fp, "0\n");
     }
 
     fprintf(fp, "STORY_PROGRESS_EXT\n");
-    if (write_int_array(fp, story_progress, 100) != 0 ||
-        write_int_array(fp, quest_status, 100) != 0 ||
+    if (write_int_array(fp, story_progress, 100) != 0 || write_int_array(fp, quest_status, 100) != 0 ||
         write_int_array(fp, quest_kill_count, 100) != 0) {
         fclose(fp);
         return -1;
@@ -527,52 +508,48 @@ int save(int is_open_map, char map_name[]) {
     char path[256];
     int path_length;
     time_t timestamp = time(NULL);
-    struct tm *local_time = localtime(&timestamp);
-    if (local_time == NULL ||
-        strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S.log", local_time) == 0) {
+    struct tm* local_time = localtime(&timestamp);
+    if (local_time == NULL || strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S.log", local_time) == 0) {
         return -1;
     }
     if (ensure_save_directory() != 0) {
         return -1;
     }
-    path_length = snprintf(path, sizeof(path), "save_data%s%s",
-                           SAVE_DIRECTORY_SEPARATOR, str);
+    path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, str);
     if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
         return -1;
     }
     return save_to_file(path, is_open_map, map_name);
 }
 
-static int compare_strings_asc(const void *a, const void *b) {
-    const char *sa = *(const char *const *)a;
-    const char *sb = *(const char *const *)b;
+static int compare_strings_asc(const void* a, const void* b) {
+    const char* sa = *(const char* const*)a;
+    const char* sb = *(const char* const*)b;
     return strcmp(sa, sb);
 }
 
 static void cleanup_old_autosaves(int max_keep) {
-    char **filenames = NULL;
+    char** filenames = NULL;
     size_t count = 0;
     size_t capacity = 0;
     size_t i;
 
 #ifdef _WIN32
     WIN32_FIND_DATAA find_data;
-    HANDLE search_handle =
-        FindFirstFileA("save_data\\autosave_*.log", &find_data);
+    HANDLE search_handle = FindFirstFileA("save_data\\autosave_*.log", &find_data);
     if (search_handle != INVALID_HANDLE_VALUE) {
         do {
             if (!(find_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
                 size_t len = strlen(find_data.cFileName) + 1;
                 if (count == capacity) {
                     size_t new_cap = capacity == 0 ? 16 : capacity * 2;
-                    char **tmp = (char **)realloc(filenames,
-                                                  new_cap * sizeof(*filenames));
+                    char** tmp = (char**)realloc(filenames, new_cap * sizeof(*filenames));
                     if (!tmp)
                         break;
                     filenames = tmp;
                     capacity = new_cap;
                 }
-                filenames[count] = (char *)malloc(len);
+                filenames[count] = (char*)malloc(len);
                 if (filenames[count]) {
                     memcpy(filenames[count], find_data.cFileName, len);
                     count++;
@@ -582,24 +559,22 @@ static void cleanup_old_autosaves(int max_keep) {
         FindClose(search_handle);
     }
 #else
-    DIR *directory = opendir("save_data");
+    DIR* directory = opendir("save_data");
     if (directory != NULL) {
-        struct dirent *entry;
+        struct dirent* entry;
         while ((entry = readdir(directory)) != NULL) {
             if (strncmp(entry->d_name, "autosave_", 9) == 0) {
                 size_t nlen = strlen(entry->d_name);
-                if (nlen >= 4 &&
-                    strcmp(entry->d_name + nlen - 4, ".log") == 0) {
+                if (nlen >= 4 && strcmp(entry->d_name + nlen - 4, ".log") == 0) {
                     if (count == capacity) {
                         size_t new_cap = capacity == 0 ? 16 : capacity * 2;
-                        char **tmp = (char **)realloc(
-                            filenames, new_cap * sizeof(*filenames));
+                        char** tmp = (char**)realloc(filenames, new_cap * sizeof(*filenames));
                         if (!tmp)
                             break;
                         filenames = tmp;
                         capacity = new_cap;
                     }
-                    filenames[count] = (char *)malloc(nlen + 1);
+                    filenames[count] = (char*)malloc(nlen + 1);
                     if (filenames[count]) {
                         memcpy(filenames[count], entry->d_name, nlen + 1);
                         count++;
@@ -615,8 +590,7 @@ static void cleanup_old_autosaves(int max_keep) {
         qsort(filenames, count, sizeof(*filenames), compare_strings_asc);
         for (i = 0; i < count - (size_t)max_keep; i++) {
             char del_path[256];
-            snprintf(del_path, sizeof(del_path), "save_data%s%s",
-                     SAVE_DIRECTORY_SEPARATOR, filenames[i]);
+            snprintf(del_path, sizeof(del_path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, filenames[i]);
             remove(del_path);
         }
     }
@@ -626,13 +600,13 @@ static void cleanup_old_autosaves(int max_keep) {
     free(filenames);
 }
 
-int auto_save(int is_open_map, const char *map_name) {
+int auto_save(int is_open_map, const char* map_name) {
     char str[100];
     char path[256];
     int path_length;
     int seq = 0;
     time_t timestamp;
-    struct tm *local_time;
+    struct tm* local_time;
 
     if (automatic_test_mode)
         return 0;
@@ -641,20 +615,16 @@ int auto_save(int is_open_map, const char *map_name) {
 
     timestamp = time(NULL);
     local_time = localtime(&timestamp);
-    if (local_time == NULL ||
-        strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S", local_time) == 0) {
+    if (local_time == NULL || strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S", local_time) == 0) {
         return -1;
     }
 
     for (seq = 0; seq < 100; seq++) {
         if (seq == 0) {
-            path_length =
-                snprintf(path, sizeof(path), "save_data%sautosave_%s.log",
-                         SAVE_DIRECTORY_SEPARATOR, str);
+            path_length = snprintf(path, sizeof(path), "save_data%sautosave_%s.log", SAVE_DIRECTORY_SEPARATOR, str);
         } else {
             path_length =
-                snprintf(path, sizeof(path), "save_data%sautosave_%s_%02d.log",
-                         SAVE_DIRECTORY_SEPARATOR, str, seq);
+                snprintf(path, sizeof(path), "save_data%sautosave_%s_%02d.log", SAVE_DIRECTORY_SEPARATOR, str, seq);
         }
         if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
             return -1;
@@ -672,16 +642,14 @@ int auto_save(int is_open_map, const char *map_name) {
     return 0;
 }
 
-static int append_save_filename(char ***filenames, size_t *count,
-                                size_t *capacity, const char *filename) {
-    char **resized_filenames;
-    char *filename_copy;
+static int append_save_filename(char*** filenames, size_t* count, size_t* capacity, const char* filename) {
+    char** resized_filenames;
+    char* filename_copy;
     size_t filename_length = strlen(filename) + 1;
 
     if (*count == *capacity) {
         size_t new_capacity = *capacity == 0 ? 16 : *capacity * 2;
-        resized_filenames =
-            (char **)realloc(*filenames, new_capacity * sizeof(**filenames));
+        resized_filenames = (char**)realloc(*filenames, new_capacity * sizeof(**filenames));
         if (resized_filenames == NULL) {
             return -1;
         }
@@ -689,7 +657,7 @@ static int append_save_filename(char ***filenames, size_t *count,
         *capacity = new_capacity;
     }
 
-    filename_copy = (char *)malloc(filename_length);
+    filename_copy = (char*)malloc(filename_length);
     if (filename_copy == NULL) {
         return -1;
     }
@@ -698,7 +666,7 @@ static int append_save_filename(char ***filenames, size_t *count,
     return 0;
 }
 
-static int collect_save_filenames(char ***filenames, size_t *count) {
+static int collect_save_filenames(char*** filenames, size_t* count) {
     size_t capacity = 0;
     *filenames = NULL;
     *count = 0;
@@ -708,24 +676,18 @@ static int collect_save_filenames(char ***filenames, size_t *count) {
         WIN32_FIND_DATAA find_data;
         HANDLE search_handle;
         char search_path[256];
-        int path_length =
-            snprintf(search_path, sizeof(search_path), "save_data%s*.log",
-                     SAVE_DIRECTORY_SEPARATOR);
+        int path_length = snprintf(search_path, sizeof(search_path), "save_data%s*.log", SAVE_DIRECTORY_SEPARATOR);
 
         if (path_length < 0 || (size_t)path_length >= sizeof(search_path)) {
             return -1;
         }
         search_handle = FindFirstFileA(search_path, &find_data);
         if (search_handle == INVALID_HANDLE_VALUE) {
-            return GetLastError() == ERROR_FILE_NOT_FOUND ||
-                           GetLastError() == ERROR_PATH_NOT_FOUND
-                       ? 0
-                       : -1;
+            return GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND ? 0 : -1;
         }
         do {
             if ((find_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
-                append_save_filename(filenames, count, &capacity,
-                                     find_data.cFileName) != 0) {
+                append_save_filename(filenames, count, &capacity, find_data.cFileName) != 0) {
                 FindClose(search_handle);
                 return -1;
             }
@@ -734,18 +696,16 @@ static int collect_save_filenames(char ***filenames, size_t *count) {
     }
 #else
     {
-        DIR *directory = opendir("save_data");
-        struct dirent *entry;
+        DIR* directory = opendir("save_data");
+        struct dirent* entry;
 
         if (directory == NULL) {
             return errno == ENOENT ? 0 : -1;
         }
         while ((entry = readdir(directory)) != NULL) {
             size_t name_length = strlen(entry->d_name);
-            if (name_length >= 4 &&
-                strcmp(entry->d_name + name_length - 4, ".log") == 0 &&
-                append_save_filename(filenames, count, &capacity,
-                                     entry->d_name) != 0) {
+            if (name_length >= 4 && strcmp(entry->d_name + name_length - 4, ".log") == 0 &&
+                append_save_filename(filenames, count, &capacity, entry->d_name) != 0) {
                 closedir(directory);
                 return -1;
             }
@@ -756,7 +716,7 @@ static int collect_save_filenames(char ***filenames, size_t *count) {
     return 0;
 }
 
-static void free_save_filenames(char **filenames, size_t count) {
+static void free_save_filenames(char** filenames, size_t count) {
     size_t i;
     for (i = 0; i < count; i++) {
         free(filenames[i]);
@@ -764,15 +724,14 @@ static void free_save_filenames(char **filenames, size_t count) {
     free(filenames);
 }
 
-int load_with_map(char *out_map_name, size_t map_name_size,
-                  int *out_is_open_map) {
-    char **filenames;
+int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map) {
+    char** filenames;
     char path[256];
     int path_length;
     size_t file_count;
     size_t i;
     unsigned int selection;
-    FILE *fp;
+    FILE* fp;
     int is_open_map = 0;
     char map_name[128] = "";
     int map_point = 0;
@@ -799,8 +758,7 @@ int load_with_map(char *out_map_name, size_t map_name_size,
         echof_skip("%lu: %s\n", (unsigned long)(i + 1), filenames[i]);
     }
     echof_skip("番号を入力してください: ");
-    if (scanf("%u", &selection) != 1 || selection == 0 ||
-        selection > file_count) {
+    if (scanf("%u", &selection) != 1 || selection == 0 || selection > file_count) {
         while (getchar() != '\n')
             ;
         free_save_filenames(filenames, file_count);
@@ -809,8 +767,7 @@ int load_with_map(char *out_map_name, size_t map_name_size,
     while (getchar() != '\n')
         ;
 
-    path_length = snprintf(path, sizeof(path), "save_data%s%s",
-                           SAVE_DIRECTORY_SEPARATOR, filenames[selection - 1]);
+    path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, filenames[selection - 1]);
     free_save_filenames(filenames, file_count);
     if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
         return -1;
@@ -837,8 +794,7 @@ int load_with_map(char *out_map_name, size_t map_name_size,
     fscanf(fp, "%d", &m_ap);
     fscanf(fp, "%d", &m_sum_ap);
     fscanf(fp, "%d", &current_weapon_id);
-    if (read_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 ||
-        read_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 ||
+    if (read_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 || read_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 ||
         read_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
         fclose(fp);
         return -1;
@@ -860,8 +816,7 @@ int load_with_map(char *out_map_name, size_t map_name_size,
     if (out_is_open_map != NULL)
         *out_is_open_map = is_open_map;
 
-    if (fscanf(fp, "%63s", ext_marker) == 1 &&
-        strcmp(ext_marker, "STORY_PROGRESS_EXT") == 0) {
+    if (fscanf(fp, "%63s", ext_marker) == 1 && strcmp(ext_marker, "STORY_PROGRESS_EXT") == 0) {
         read_int_array(fp, story_progress, 100);
         read_int_array(fp, quest_status, 100);
         read_int_array(fp, quest_kill_count, 100);
@@ -872,10 +827,9 @@ int load_with_map(char *out_map_name, size_t map_name_size,
     {
         char confirm = 'n';
         printf("\n==================================================\n");
-        printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name,
-               player_level, player_exp);
-        printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n", player_rest_hp,
-               player_max_hp, player_rest_mp, player_max_mp, sum_ap);
+        printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
+        printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n", player_rest_hp, player_max_hp, player_rest_mp,
+               player_max_mp, sum_ap);
         printf("  所持金: %d G   難易度: %d\n", money, level_of_story);
         if (is_open_map == 1 && map_name[0] != '\0') {
             printf("  現在地: %s\n", map_name);
@@ -891,8 +845,7 @@ int load_with_map(char *out_map_name, size_t map_name_size,
                 while (getchar() != '\n')
                     ;
             }
-        } while (confirm != 'y' && confirm != 'Y' && confirm != 'n' &&
-                 confirm != 'N');
+        } while (confirm != 'y' && confirm != 'Y' && confirm != 'n' && confirm != 'N');
 
         if (confirm != 'y' && confirm != 'Y') {
             return -1;
@@ -901,9 +854,11 @@ int load_with_map(char *out_map_name, size_t map_name_size,
     return 0;
 }
 
-int load(void) { return load_with_map(NULL, 0, NULL); }
+int load(void) {
+    return load_with_map(NULL, 0, NULL);
+}
 
-void fputs_string(char str[], FILE *fp) {
+void fputs_string(char str[], FILE* fp) {
     fputs(str, fp);
     fputc('\n', fp);
 }

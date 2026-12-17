@@ -28,10 +28,10 @@ typedef struct {
 } SkillData;
 
 int load_enemy_exp(int target_id) {
-    FILE *fp = open_csv_file("敵.csv");
+    FILE* fp = open_csv_file("敵.csv");
     char line[512];
-    char *cursor;
-    char *comma;
+    char* cursor;
+    char* comma;
     int field_index;
     int id;
     int exp;
@@ -68,10 +68,10 @@ int load_enemy_exp(int target_id) {
 }
 
 static int load_enemy_field(int target_id, int target_col) {
-    FILE *fp = open_csv_file("敵.csv");
+    FILE* fp = open_csv_file("敵.csv");
     char line[512];
-    char *cursor;
-    char *comma;
+    char* cursor;
+    char* comma;
     int field_index;
     int id = 0;
 
@@ -142,10 +142,10 @@ extern void change(int weapon_id);
 */
 
 /* 引数: elem_id = 属性ID、out_elem = 属性関係データの格納先 */
-static int load_element_relation(int elem_id, ElementRelation *out_elem) {
-    FILE *fp = open_csv_file("属性対応.csv");
+static int load_element_relation(int elem_id, ElementRelation* out_elem) {
+    FILE* fp = open_csv_file("属性対応.csv");
     char line[256];
-    char *token;
+    char* token;
 
     if (!fp)
         return 0;
@@ -163,8 +163,7 @@ static int load_element_relation(int elem_id, ElementRelation *out_elem) {
             token = strtok(NULL, ",");
             out_elem->weak_id = (token && strlen(token) > 0) ? atoi(token) : 0;
             token = strtok(NULL, ",");
-            out_elem->strong_id =
-                (token && strlen(token) > 0) ? atoi(token) : 0;
+            out_elem->strong_id = (token && strlen(token) > 0) ? atoi(token) : 0;
             fclose(fp);
             return 1;
         }
@@ -180,8 +179,7 @@ static float get_element_multiplier(int atk_elem_id, int def_elem_id) {
     if (atk_elem_id <= 0 || def_elem_id <= 0)
         return 1.0f;
 
-    if ((atk_elem_id == 6 && def_elem_id == 7) ||
-        (atk_elem_id == 7 && def_elem_id == 6)) {
+    if ((atk_elem_id == 6 && def_elem_id == 7) || (atk_elem_id == 7 && def_elem_id == 6)) {
         return 1.5f;
     }
 
@@ -194,8 +192,8 @@ static float get_element_multiplier(int atk_elem_id, int def_elem_id) {
 }
 
 /* 引数: item_id = CSVのアイテムID、out_item = 読み込み先 */
-static int load_item_info(int item_id, ItemData *out_item) {
-    FILE *fp = open_csv_file("アイテム.csv");
+static int load_item_info(int item_id, ItemData* out_item) {
+    FILE* fp = open_csv_file("アイテム.csv");
     char line[256], *token;
     if (!fp)
         return 0;
@@ -231,8 +229,8 @@ static int load_item_info(int item_id, ItemData *out_item) {
 }
 
 /* 引数: weapon_id = 武器ID、out_wep = 武器効果データの格納先 */
-static int load_weapon_effect(int weapon_id, WeaponEffectData *out_wep) {
-    FILE *fp = open_csv_file("武器.csv");
+static int load_weapon_effect(int weapon_id, WeaponEffectData* out_wep) {
+    FILE* fp = open_csv_file("武器.csv");
     char line[512], *token;
     if (weapon_id <= 0 || !fp)
         return 0;
@@ -263,19 +261,16 @@ static int load_weapon_effect(int weapon_id, WeaponEffectData *out_wep) {
             if (token)
                 out_wep->power_hard = atoi(token);
             token = strtok(NULL, ",");
-            out_wep->boost_elem_id =
-                (token && strlen(token) > 0) ? atoi(token) : 0;
+            out_wep->boost_elem_id = (token && strlen(token) > 0) ? atoi(token) : 0;
             token = strtok(NULL, ",");
-            out_wep->elem_rate =
-                (token && strlen(token) > 0) ? (float)atof(token) : 1.0f;
+            out_wep->elem_rate = (token && strlen(token) > 0) ? (float)atof(token) : 1.0f;
             token = strtok(NULL, ",");
             if (token && strlen(token) > 0)
                 strcpy(out_wep->effective_target, token);
             else
                 out_wep->effective_target[0] = '\0';
             token = strtok(NULL, ",");
-            out_wep->effective_rate =
-                (token && strlen(token) > 0) ? (float)atof(token) : 1.0f;
+            out_wep->effective_rate = (token && strlen(token) > 0) ? (float)atof(token) : 1.0f;
 
             fclose(fp);
             return 1;
@@ -287,10 +282,10 @@ static int load_weapon_effect(int weapon_id, WeaponEffectData *out_wep) {
 }
 
 /* 引数: target_id = 敵ID、out_enemy = 敵データの格納先 */
-int load_enemy_info(int target_id, EnemyData *out_enemy) {
-    FILE *fp = open_csv_file("敵.csv");
+int load_enemy_info(int target_id, EnemyData* out_enemy) {
+    FILE* fp = open_csv_file("敵.csv");
     char line[512];
-    char *fields[17];
+    char* fields[17];
     int i;
     if (!fp)
         return 0;
@@ -300,7 +295,7 @@ int load_enemy_info(int target_id, EnemyData *out_enemy) {
         line[strcspn(line, "\r\n")] = '\0';
         fields[0] = line;
         for (i = 0; i < 17; i++) {
-            char *comma = strchr(fields[i], ',');
+            char* comma = strchr(fields[i], ',');
             if (comma) {
                 *comma = '\0';
                 if (i + 1 < 17)
@@ -333,10 +328,9 @@ int load_enemy_info(int target_id, EnemyData *out_enemy) {
 
 /* 引数: str = 元の文字列、out_power/out_turns = 解析結果、parent_id =
  * スキル分類 */
-static void parse_power_and_turns(const char *str, float *out_power,
-                                  int *out_turns, int parent_id) {
+static void parse_power_and_turns(const char* str, float* out_power, int* out_turns, int parent_id) {
     char buf[64];
-    char *comma;
+    char* comma;
 
     *out_power = 0.0f;
     *out_turns = 0;
@@ -367,8 +361,8 @@ static void parse_power_and_turns(const char *str, float *out_power,
 }
 
 /* 引数: skill_id = スキルID、out_skill = スキルデータの格納先 */
-static int load_skill_info(int skill_id, SkillData *out_skill) {
-    FILE *fp = open_csv_file("技一覧.csv");
+static int load_skill_info(int skill_id, SkillData* out_skill) {
+    FILE* fp = open_csv_file("技一覧.csv");
     char line[512], *token;
     char power_str[64] = "";
     if (!fp)
@@ -396,10 +390,8 @@ static int load_skill_info(int skill_id, SkillData *out_skill) {
             if (token)
                 strcpy(power_str, token);
 
-            parse_power_and_turns(power_str, &out_skill->power_rate,
-                                  &out_skill->buff_turns, out_skill->parent_id);
-            out_skill->is_buff =
-                (out_skill->parent_id >= 9 && out_skill->parent_id <= 12);
+            parse_power_and_turns(power_str, &out_skill->power_rate, &out_skill->buff_turns, out_skill->parent_id);
+            out_skill->is_buff = (out_skill->parent_id >= 9 && out_skill->parent_id <= 12);
 
             fclose(fp);
             return 1;
@@ -411,7 +403,7 @@ static int load_skill_info(int skill_id, SkillData *out_skill) {
 }
 
 /* 引数: buff = 更新する状態、entity_name = メッセージに表示する名前 */
-static void update_buff_status(BuffStatus *buff, const char *entity_name) {
+static void update_buff_status(BuffStatus* buff, const char* entity_name) {
     if (buff->atk_turns > 0 && --buff->atk_turns == 0) {
         buff->atk_rate = 1.0f;
         echof("%s の攻撃力アップ効果が切れた。\n", entity_name);
@@ -428,42 +420,36 @@ static void update_buff_status(BuffStatus *buff, const char *entity_name) {
 
 /* 引数: buff = 変更する状態、parent_id = 強化種類、rate/turns =
  * 効果、entity_name = 表示名 */
-static void apply_buff(BuffStatus *buff, int parent_id, float rate, int turns,
-                       const char *entity_name) {
+static void apply_buff(BuffStatus* buff, int parent_id, float rate, int turns, const char* entity_name) {
     switch (parent_id) {
     case 9:
         buff->atk_rate = rate;
         buff->atk_turns = turns;
-        echof("%s の攻撃力が %.1f 倍に上がった！ (%dターン持続)\n", entity_name,
-              rate, turns);
+        echof("%s の攻撃力が %.1f 倍に上がった！ (%dターン持続)\n", entity_name, rate, turns);
         break;
     case 10:
         buff->def_rate = rate;
         buff->def_turns = turns;
-        echof("%s の防御力が %.1f 倍に上がった！ (%dターン持続)\n", entity_name,
-              rate, turns);
+        echof("%s の防御力が %.1f 倍に上がった！ (%dターン持続)\n", entity_name, rate, turns);
         break;
     case 11:
         buff->atk_rate = rate;
         buff->atk_turns = turns;
         buff->def_rate = rate;
         buff->def_turns = turns;
-        echof("%s の攻撃力と防御力が %.1f 倍に上がった！ (%dターン持続)\n",
-              entity_name, rate, turns);
+        echof("%s の攻撃力と防御力が %.1f 倍に上がった！ (%dターン持続)\n", entity_name, rate, turns);
         break;
     case 12:
         buff->mag_rate = rate;
         buff->mag_turns = turns;
-        echof("%s の魔法効果が %.1f 倍に上がった！ (%dターン持続)\n",
-              entity_name, rate, turns);
+        echof("%s の魔法効果が %.1f 倍に上がった！ (%dターン持続)\n", entity_name, rate, turns);
         break;
     }
 }
 
 /* 引数: HP/MPのポインタ、敵の名前と属性、プレイヤーと敵の強化状態 */
-static int select_magic_phase(int *e_rest_hp, const char *e_name,
-                              int *player_rest_mp, int enemy_element_id,
-                              BuffStatus *p_buff, BuffStatus *e_buff) {
+static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_rest_mp, int enemy_element_id,
+                              BuffStatus* p_buff, BuffStatus* e_buff) {
     SkillData learned_skills[100];
     WeaponEffectData wep;
     int count = 0, i, choice, damage, random_number;
@@ -483,12 +469,10 @@ static int select_magic_phase(int *e_rest_hp, const char *e_name,
     printf("\n--- 魔法・特技選択 ---\n");
     for (i = 0; i < count; i++) {
         if (learned_skills[i].is_buff) {
-            printf("%d. %s (必要MP: %d / 効果: ×%.2f %dターン)\n", i + 1,
-                   learned_skills[i].name, learned_skills[i].mp_cost,
-                   learned_skills[i].power_rate, learned_skills[i].buff_turns);
+            printf("%d. %s (必要MP: %d / 効果: ×%.2f %dターン)\n", i + 1, learned_skills[i].name,
+                   learned_skills[i].mp_cost, learned_skills[i].power_rate, learned_skills[i].buff_turns);
         } else {
-            printf("%d. %s (必要MP: %d / 威力: %.0f)\n", i + 1,
-                   learned_skills[i].name, learned_skills[i].mp_cost,
+            printf("%d. %s (必要MP: %d / 威力: %.0f)\n", i + 1, learned_skills[i].name, learned_skills[i].mp_cost,
                    learned_skills[i].power_rate);
         }
     }
@@ -512,27 +496,21 @@ static int select_magic_phase(int *e_rest_hp, const char *e_name,
 
     if (learned_skills[choice].is_buff) {
         echof("\n%sの%s！\n", name, learned_skills[choice].name);
-        apply_buff(p_buff, learned_skills[choice].parent_id,
-                   learned_skills[choice].power_rate,
+        apply_buff(p_buff, learned_skills[choice].parent_id, learned_skills[choice].power_rate,
                    learned_skills[choice].buff_turns, name);
         return 1;
     }
 
     random_number = rand() % 30 + 70;
-    damage = (int)(learned_skills[choice].power_rate * random_number / 100.0f *
-                   p_buff->mag_rate);
-    mult *= get_element_multiplier(learned_skills[choice].parent_id,
-                                   enemy_element_id);
+    damage = (int)(learned_skills[choice].power_rate * random_number / 100.0f * p_buff->mag_rate);
+    mult *= get_element_multiplier(learned_skills[choice].parent_id, enemy_element_id);
 
     if (load_weapon_effect(current_weapon_id, &wep)) {
-        if ((wep.boost_elem_id == -1 &&
-             learned_skills[choice].parent_id != 0) ||
-            (wep.boost_elem_id > 0 &&
-             wep.boost_elem_id == learned_skills[choice].parent_id)) {
+        if ((wep.boost_elem_id == -1 && learned_skills[choice].parent_id != 0) ||
+            (wep.boost_elem_id > 0 && wep.boost_elem_id == learned_skills[choice].parent_id)) {
             mult *= wep.elem_rate;
         }
-        if (strlen(wep.effective_target) > 0 &&
-            strstr(e_name, wep.effective_target) != NULL) {
+        if (strlen(wep.effective_target) > 0 && strstr(e_name, wep.effective_target) != NULL) {
             mult *= wep.effective_rate;
         }
     }
@@ -541,14 +519,13 @@ static int select_magic_phase(int *e_rest_hp, const char *e_name,
     if (e_buff->def_rate > 1.0f)
         damage = (int)(damage / e_buff->def_rate);
 
-    echof("\n%sの%s！\n%sに %d のダメージ！(倍率: %.2f倍)\n", name,
-          learned_skills[choice].name, e_name, damage, mult);
+    echof("\n%sの%s！\n%sに %d のダメージ！(倍率: %.2f倍)\n", name, learned_skills[choice].name, e_name, damage, mult);
     *e_rest_hp -= damage;
     return 1;
 }
 
 /* 引数: player_rest_mp = 現在MP、max_mp = 最大MP */
-static int select_item_phase_battle(int *player_rest_mp, int max_mp) {
+static int select_item_phase_battle(int* player_rest_mp, int max_mp) {
     ItemData items[100];
     int count = 0, i, choice;
 
@@ -569,9 +546,8 @@ static int select_item_phase_battle(int *player_rest_mp, int max_mp) {
 
     printf("\n--- 戦闘用アイテム一覧 ---\n");
     for (i = 0; i < count; i++) {
-        printf("%d. %s (所持数:%d) [回復 HP:%d / MP:%d]\n", i + 1,
-               items[i].name, can_item[items[i].id], items[i].hp_heal,
-               items[i].mp_heal);
+        printf("%d. %s (所持数:%d) [回復 HP:%d / MP:%d]\n", i + 1, items[i].name, can_item[items[i].id],
+               items[i].hp_heal, items[i].mp_heal);
     }
     printf("0. 戻る\nアイテムを選択 > ");
     if (scanf("%d", &choice) != 1) {
@@ -596,15 +572,13 @@ static int select_item_phase_battle(int *player_rest_mp, int max_mp) {
             *player_rest_mp = max_mp;
     }
 
-    echof("\n%s を使用した！ (HP:%d / MP:%d 回復)\n", items[choice].name,
-          items[choice].hp_heal, items[choice].mp_heal);
+    echof("\n%s を使用した！ (HP:%d / MP:%d 回復)\n", items[choice].name, items[choice].hp_heal, items[choice].mp_heal);
     can_item[items[choice].id]--;
     return 1;
 }
 
 /* 引数: enemy = 行動する敵、e_buff/p_buff = 敵とプレイヤーの強化状態 */
-static void enemy_turn_action(const EnemyData *enemy, BuffStatus *e_buff,
-                              BuffStatus *p_buff) {
+static void enemy_turn_action(const EnemyData* enemy, BuffStatus* e_buff, BuffStatus* p_buff) {
     float r = (float)rand() / RAND_MAX;
     float cumulative = 0.0f;
     int selected_skill_id = 0, i, damage;
@@ -623,19 +597,15 @@ static void enemy_turn_action(const EnemyData *enemy, BuffStatus *e_buff,
     if (selected_skill_id > 0 && load_skill_info(selected_skill_id, &e_skill)) {
         if (e_skill.is_buff) {
             echof("%sは %s を唱えた！\n", enemy->name, e_skill.name);
-            apply_buff(e_buff, e_skill.parent_id, e_skill.power_rate,
-                       e_skill.buff_turns, enemy->name);
+            apply_buff(e_buff, e_skill.parent_id, e_skill.power_rate, e_skill.buff_turns, enemy->name);
         } else {
             random_number = rand() % 30 + 70;
-            damage = (int)(e_skill.power_rate * random_number / 100.0f *
-                           e_buff->mag_rate);
-            damage =
-                (int)(damage * get_element_multiplier(e_skill.parent_id, 8));
+            damage = (int)(e_skill.power_rate * random_number / 100.0f * e_buff->mag_rate);
+            damage = (int)(damage * get_element_multiplier(e_skill.parent_id, 8));
             if (p_buff->def_rate > 1.0f)
                 damage = (int)(damage / p_buff->def_rate);
 
-            echof("%sは %s を放った！ %sは %d のダメージを受けた！\n",
-                  enemy->name, e_skill.name, name, damage);
+            echof("%sは %s を放った！ %sは %d のダメージを受けた！\n", enemy->name, e_skill.name, name, damage);
             player_rest_hp -= damage;
         }
     } else {
@@ -646,8 +616,7 @@ static void enemy_turn_action(const EnemyData *enemy, BuffStatus *e_buff,
             damage = 1;
         if (p_buff->def_rate > 1.0f)
             damage = (int)(damage / p_buff->def_rate);
-        echof("%sの攻撃！ %sは %d のダメージを受けた！\n", enemy->name, name,
-              damage);
+        echof("%sの攻撃！ %sは %d のダメージを受けた！\n", enemy->name, name, damage);
         player_rest_hp -= damage;
     }
 }
@@ -681,18 +650,15 @@ int battle(int e_id) {
     e_rest_hp = e_hp;
 
     cls();
-    echof("==================== \n %s が現れた!\n==================== \n\n",
-          enemy.name);
+    echof("==================== \n %s が現れた!\n==================== \n\n", enemy.name);
 
     while (e_rest_hp > 0 && player_rest_hp > 0) {
         cls();
         printf("\n----------------------------------------\n");
-        printf("%s HP %d/%d  VS  %s HP %d/%d (MP:%d/%d)\n", enemy.name,
-               e_rest_hp, e_hp, name, player_rest_hp, player_max_hp,
-               player_rest_mp, player_max_mp);
+        printf("%s HP %d/%d  VS  %s HP %d/%d (MP:%d/%d)\n", enemy.name, e_rest_hp, e_hp, name, player_rest_hp,
+               player_max_hp, player_rest_mp, player_max_mp);
 
-        if (p_buff.atk_turns > 0 || p_buff.def_turns > 0 ||
-            p_buff.mag_turns > 0) {
+        if (p_buff.atk_turns > 0 || p_buff.def_turns > 0 || p_buff.mag_turns > 0) {
             printf("[自分バフ] ");
             if (p_buff.atk_turns > 0)
                 printf("攻×%.1f(%dターン) ", p_buff.atk_rate, p_buff.atk_turns);
@@ -702,8 +668,7 @@ int battle(int e_id) {
                 printf("魔×%.1f(%dターン) ", p_buff.mag_rate, p_buff.mag_turns);
             printf("\n");
         }
-        if (e_buff.atk_turns > 0 || e_buff.def_turns > 0 ||
-            e_buff.mag_turns > 0) {
+        if (e_buff.atk_turns > 0 || e_buff.def_turns > 0 || e_buff.mag_turns > 0) {
             printf("[敵バフ] ");
             if (e_buff.atk_turns > 0)
                 printf("攻×%.1f(%dターン) ", e_buff.atk_rate, e_buff.atk_turns);
@@ -745,8 +710,7 @@ int battle(int e_id) {
 
             {
                 WeaponEffectData wep;
-                if (load_weapon_effect(current_weapon_id, &wep) &&
-                    strlen(wep.effective_target) > 0 &&
+                if (load_weapon_effect(current_weapon_id, &wep) && strlen(wep.effective_target) > 0 &&
                     strstr(enemy.name, wep.effective_target) != NULL) {
                     damage = (int)(damage * wep.effective_rate);
                     printf("【特効発動！】");
@@ -763,13 +727,11 @@ int battle(int e_id) {
 
         case '2':
             turn_acted =
-                select_magic_phase(&e_rest_hp, enemy.name, &player_rest_mp,
-                                   enemy.element_id, &p_buff, &e_buff);
+                select_magic_phase(&e_rest_hp, enemy.name, &player_rest_mp, enemy.element_id, &p_buff, &e_buff);
             break;
 
         case '3':
-            turn_acted =
-                select_item_phase_battle(&player_rest_mp, player_max_mp);
+            turn_acted = select_item_phase_battle(&player_rest_mp, player_max_mp);
             break;
 
         case '4':
