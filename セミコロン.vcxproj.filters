@@ -21,19 +21,28 @@
     <ClCompile Include="battle.c">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
+    <ClCompile Include="change.c">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="map.c">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="quest.c">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="shop.c">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="story.c">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="sys.c">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="sys.c">
-      <Filter>ソース ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="story.c">
-      <Filter>ソース ファイル</Filter>
-    </ClInclude>
     <ClInclude Include="header.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-  </ItemGroup>
-  <ItemGroup>
-    <Text Include="save_data\debug_max_save.log" />
   </ItemGroup>
 </Project>
