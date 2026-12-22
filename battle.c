@@ -517,7 +517,12 @@ static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_re
     if (e_buff->def_rate > 1.0f)
         damage = (int)(damage / e_buff->def_rate);
 
-    echof("\n%sの%s！\n%sに %d のダメージ！(倍率: %.2f倍)\n", name, learned_skills[choice].name, e_name, damage, mult);
+    {
+        char dmg_buf[32], mult_buf[32];
+        snprintf(dmg_buf, sizeof(dmg_buf), "%d", damage);
+        snprintf(mult_buf, sizeof(mult_buf), "%.2f", mult);
+        echof_voice_parts("ナレーション", 11, "\n", name, "の", learned_skills[choice].name, "！\n", e_name, "に ", dmg_buf, " のダメージ！(倍率: ", mult_buf, "倍)\n");
+    }
     *e_rest_hp -= damage;
     return 1;
 }

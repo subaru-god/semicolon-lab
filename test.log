@@ -1,11 +1,11 @@
 Automatic test log
-Timestamp: 2026-12-15 15:36:49
+Timestamp: 2026-12-22 15:42:15
 --------------------
 [INFO] automatic test session started (mode_count=1)
 [INFO] battle: checking enemy ID 20
 [PASS] battle: enemy ID 20, HP=40, MP=100, EXP=100, element=8
 [INFO] level: initial level=1, EXP=0, test EXP=100
-[PASS] level: EXP 100 resulted in level 3, attack=5, HP=260, MP=90
+[PASS] level: EXP 100 resulted in level 3, attack=5, HP=120, MP=54
 [INFO] csv: checking enemy
 [PASS] csv: enemy, header valid, data rows=34
 [INFO] csv: checking element

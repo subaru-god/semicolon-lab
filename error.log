@@ -45,3 +45,6 @@
 [2026-12-15 15:46:32] [FILE] cannot open save_data\autosave_2026.12.15.15.46.32.log: No such file or directory
 [2026-12-18 16:13:30] [FILE] cannot open save_data\autosave_2026.12.18.16.13.30.log: No such file or directory
 [2026-12-18 16:13:47] [FILE] cannot open save_data\autosave_2026.12.18.16.13.47.log: No such file or directory
+[2026-12-22 16:26:56] [FILE] cannot open map/サイショームラ.txt: No such file or directory
+
+[2026-12-22 16:26:56] [MAP] cannot open map file map/サイショームラ.txt

@@ -1,4 +1,4 @@
-// é‡è¤‡ã—ã¦ã‚¤ãƒ³ã‚¯ãƒ«ãƒ¼ãƒ‰ã•ã‚Œã‚‹ã®ã‚’é˜²ããŸã‚ã®ãƒ˜ãƒƒãƒ€ã‚¬ãƒ¼ãƒ‰
+// d•¡‚µ‚ÄƒCƒ“ƒNƒ‹[ƒh‚³‚ê‚é‚Ì‚ğ–h‚®‚½‚ß‚Ìƒwƒbƒ_ƒK[ƒh
 #ifndef SEMICOLON_LAB_HEADER_H
 #define SEMICOLON_LAB_HEADER_H
 
@@ -28,33 +28,33 @@
 #endif
 
 #if defined(_WIN32) && defined(_MSC_VER)
-// MSVCã§ãƒ“ãƒ«ãƒ‰ã™ã‚‹å ´åˆã¯Windowsã®ãƒãƒ«ãƒãƒ¡ãƒ‡ã‚£ã‚¢ãƒ©ã‚¤ãƒ–ãƒ©ãƒªã‚’ãƒªãƒ³ã‚¯ã™ã‚‹ã€‚
+// MSVC‚Åƒrƒ‹ƒh‚·‚éê‡‚ÍWindows‚Ìƒ}ƒ‹ƒ`ƒƒfƒBƒAƒ‰ƒCƒuƒ‰ƒŠ‚ğƒŠƒ“ƒN‚·‚éB
 #pragma comment(lib, "winmm.lib")
 #endif
 
-#define MAP_FIRST_TOWN "map/ã‚µã‚¤ã‚·ãƒ§ãƒ¼ãƒ ãƒ©.txt"
-#define MAP_SECOND_TOWN "map/ã‚»ã‚«ãƒ³ãƒ‰ãƒ©.txt"
-#define MAP_THIRD_TOWN "map/ã‚µãƒ¼ãƒ‰ãƒªã‚£.txt"
-#define MAP_FOURTH_TOWN "map/ã‚¤ãƒ¼ãƒ¨ãƒ³.txt"
-#define MAP_FIFTH_TOWN "map/ãƒ•ã‚£ãƒ•ã‚¡ã‚¤ãƒŠãƒ«.txt"
-#define MAP_FIRST_TO_SECOND "map/ã‚µã‚¤ã‚·ãƒ§ãƒ¼ãƒ ãƒ©ã‹ã‚‰ã‚»ã‚«ãƒ³ãƒ‰ãƒ©.txt"
-#define MAP_SECOND_TO_THIRD_1 "map/ã‚»ã‚«ãƒ³ãƒ‰ãƒ©ã‹ã‚‰ã‚µãƒ¼ãƒ‰ãƒªã‚£(1 in 2).txt"
-#define MAP_SECOND_TO_THIRD_2 "map/ã‚»ã‚«ãƒ³ãƒ‰ãƒ©ã‹ã‚‰ã‚µãƒ¼ãƒ‰ãƒªã‚£(2 in 2).txt"
-#define MAP_SECOND_TO_THIRD_2_AFTER "map/ã‚»ã‚«ãƒ³ãƒ‰ãƒ©ã‹ã‚‰ã‚µãƒ¼ãƒ‰ãƒªã‚£(2 in 2) ãƒœã‚¹è¨ä¼å¾Œ.txt"
-#define MAP_THIRD_TO_FOURTH_1 "map/ã‚µãƒ¼ãƒ‰ãƒªã‚£ã‹ã‚‰ã‚¤ãƒ¼ãƒ¨ãƒ³(1 in 2) .txt"
-#define MAP_THIRD_TO_FOURTH_2 "map/ã‚µãƒ¼ãƒ‰ãƒªã‚£ã‹ã‚‰ã‚¤ãƒ¼ãƒ¨ãƒ³(2 in 2) .txt"
-#define MAP_FOURTH_TO_FIFTH_1 "map/ã‚¤ãƒ¼ãƒ¨ãƒ³ã‹ã‚‰ãƒ•ã‚£ãƒ•ã‚¡ã‚¤ãƒŠãƒ«(1 in 3).txt"
-#define MAP_FOURTH_TO_FIFTH_2 "map/ã‚¤ãƒ¼ãƒ¨ãƒ³ã‹ã‚‰ãƒ•ã‚£ãƒ•ã‚¡ã‚¤ãƒŠãƒ«(2 in 3).txt"
-#define MAP_FOURTH_TO_FIFTH_3 "map/ã‚¤ãƒ¼ãƒ¨ãƒ³ã‹ã‚‰ãƒ•ã‚£ãƒ•ã‚¡ã‚¤ãƒŠãƒ«(3 in 3).txt"
-#define MAP_FOURTH_TO_FIFTH_3_AFTER "map/ã‚¤ãƒ¼ãƒ¨ãƒ³ã‹ã‚‰ãƒ•ã‚£ãƒ•ã‚¡ã‚¤ãƒŠãƒ«(3 in 3)ãƒœã‚¹è¨ä¼å¾Œ.txt"
-#define MAP_DUNGEON_THUNDER "map/æˆ¦è‰¦ãƒ‡ãƒ¥ãƒ¼ãƒˆãƒªã‚ªãƒ³.txt"
-#define MAP_DUNGEON_FLAME "map/åœ°ç„ã®é–€.txt"
-#define MAP_DUNGEON_ICE "map/å¤§æ°·æ²³æœŸ.txt"
-#define MAP_MAOU_CASTLE "map/é­”ç‹åŸ.txt"
-#define MAP_MOON "map/æœˆ.txt"
-#define MAP_DARK_MOON "map/é»’ãæœˆ.txt"
+#define MAP_FIRST_TOWN "map/ƒTƒCƒVƒ‡[ƒ€ƒ‰.txt"
+#define MAP_SECOND_TOWN "map/ƒZƒJƒ“ƒhƒ‰.txt"
+#define MAP_THIRD_TOWN "map/ƒT[ƒhƒŠƒB.txt"
+#define MAP_FOURTH_TOWN "map/ƒC[ƒˆƒ“.txt"
+#define MAP_FIFTH_TOWN "map/ƒtƒBƒtƒ@ƒCƒiƒ‹.txt"
+#define MAP_FIRST_TO_SECOND "map/ƒTƒCƒVƒ‡[ƒ€ƒ‰‚©‚çƒZƒJƒ“ƒhƒ‰.txt"
+#define MAP_SECOND_TO_THIRD_1 "map/ƒZƒJƒ“ƒhƒ‰‚©‚çƒT[ƒhƒŠƒB(1 in 2).txt"
+#define MAP_SECOND_TO_THIRD_2 "map/ƒZƒJƒ“ƒhƒ‰‚©‚çƒT[ƒhƒŠƒB(2 in 2).txt"
+#define MAP_SECOND_TO_THIRD_2_AFTER "map/ƒZƒJƒ“ƒhƒ‰‚©‚çƒT[ƒhƒŠƒB(2 in 2) ƒ{ƒX“¢”°Œã.txt"
+#define MAP_THIRD_TO_FOURTH_1 "map/ƒT[ƒhƒŠƒB‚©‚çƒC[ƒˆƒ“(1 in 2) .txt"
+#define MAP_THIRD_TO_FOURTH_2 "map/ƒT[ƒhƒŠƒB‚©‚çƒC[ƒˆƒ“(2 in 2) .txt"
+#define MAP_FOURTH_TO_FIFTH_1 "map/ƒC[ƒˆƒ“‚©‚çƒtƒBƒtƒ@ƒCƒiƒ‹(1 in 3).txt"
+#define MAP_FOURTH_TO_FIFTH_2 "map/ƒC[ƒˆƒ“‚©‚çƒtƒBƒtƒ@ƒCƒiƒ‹(2 in 3).txt"
+#define MAP_FOURTH_TO_FIFTH_3 "map/ƒC[ƒˆƒ“‚©‚çƒtƒBƒtƒ@ƒCƒiƒ‹(3 in 3).txt"
+#define MAP_FOURTH_TO_FIFTH_3_AFTER "map/ƒC[ƒˆƒ“‚©‚çƒtƒBƒtƒ@ƒCƒiƒ‹(3 in 3)ƒ{ƒX“¢”°Œã.txt"
+#define MAP_DUNGEON_THUNDER "map/íŠÍƒfƒ…[ƒgƒŠƒIƒ“.txt"
+#define MAP_DUNGEON_FLAME "map/’n–‚Ì–å.txt"
+#define MAP_DUNGEON_ICE "map/‘å•X‰ÍŠú.txt"
+#define MAP_MAOU_CASTLE "map/–‚‰¤é.txt"
+#define MAP_MOON "map/Œ.txt"
+#define MAP_DARK_MOON "map/•‚«Œ.txt"
 
-/* story_progress ã‚¤ãƒ³ãƒ‡ãƒƒã‚¯ã‚¹å®šç¾© */
+/* story_progress ƒCƒ“ƒfƒbƒNƒX’è‹` */
 #define SP_BOSS_ICE_KNIGHT 0
 #define SP_BOSS_FLAME_MAGE 1
 #define SP_BOSS_THUNDER_CORD 2
@@ -79,8 +79,8 @@
 #define SP_TREASURE_HELL 21
 #define SP_TREASURE_ICE 22
 
-/* å¼•æ•°: path = ãƒ•ã‚¡ã‚¤ãƒ«ãƒ‘ã‚¹ã€mode = fopenã®ãƒ¢ãƒ¼ãƒ‰
- * Windowsã§ã¯CP932ã€Linux/macOSã§ã¯UTF-8ã§ãƒ•ã‚¡ã‚¤ãƒ«ã‚’é–‹ãã€‚
+/* ˆø”: path = ƒtƒ@ƒCƒ‹ƒpƒXAmode = fopen‚Ìƒ‚[ƒh
+ * Windows‚Å‚ÍCP932ALinux/macOS‚Å‚ÍUTF-8‚Åƒtƒ@ƒCƒ‹‚ğŠJ‚­B
  */
 static void log_error(const char* category, const char* format, ...) {
     FILE* fp;
@@ -180,7 +180,7 @@ static FILE* project_fopen(const char* path, const char* mode) {
 #endif
 }
 
-/* Windowsã§ã¯fopenã‚’project_fopenã«ç½®ãæ›ãˆã‚‹ */
+/* Windows‚Å‚Ífopen‚ğproject_fopen‚É’u‚«Š·‚¦‚é */
 #define fopen project_fopen
 
 static void report_file_open_error(const char* path) {
@@ -242,8 +242,8 @@ static void report_csv_read_error(FILE* fp, const char* path) {
         report_csv_error(path, "read error");
 }
 
-/* ã‚³ãƒ³ã‚½ãƒ¼ãƒ«ã®æ–‡å­—ã‚³ãƒ¼ãƒ‰ã‚’è¨­å®šã™ã‚‹ã€‚
-   Windowsã§ã¯CP932ã€Linux/macOSã§ã¯UTF-8ã‚’ä½¿ç”¨ã™ã‚‹ã€‚ */
+/* ƒRƒ“ƒ\[ƒ‹‚Ì•¶šƒR[ƒh‚ğİ’è‚·‚éB
+   Windows‚Å‚ÍCP932ALinux/macOS‚Å‚ÍUTF-8‚ğg—p‚·‚éB */
 static void configure_console_encoding(void) {
 #ifdef _WIN32
     SetConsoleCP(932);
@@ -251,31 +251,31 @@ static void configure_console_encoding(void) {
 #endif
 }
 
-/* å¤‰æ•°å®£è¨€ */
-extern char user_select;      // ãƒ¦ãƒ¼ã‚¶ãƒ¼ã®é¸æŠã€‚
-extern char name[10000];      // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®åå‰ã€‚
-extern char call_name[10000]; // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®å‘¼ã³åã€‚
-extern int level_of_story;    // é¸æŠã—ãŸã‚¹ãƒˆãƒ¼ãƒªãƒ¼ã®é›£æ˜“åº¦ã€‚
-extern int money;             // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®æ‰€æŒé‡‘ã€‚
-extern int random_number;     // æ±ç”¨ä¹±æ•°ã€‚
-extern int random_number2;    // äºˆå‚™ã®ä¹±æ•°ã€‚
-extern int cache;             // æ±ç”¨æ•´æ•°ã‚­ãƒ£ãƒƒã‚·ãƒ¥ã€‚
-extern int cache2;            // äºˆå‚™ã®æ•´æ•°ã‚­ãƒ£ãƒƒã‚·ãƒ¥ã€‚
-extern int cache3[10000];     // æ•´æ•°ã‚­ãƒ£ãƒƒã‚·ãƒ¥é…åˆ—ã€‚
-extern char cache_str[];      // æ±ç”¨æ–‡å­—åˆ—ã‚­ãƒ£ãƒƒã‚·ãƒ¥ã€‚
-extern int result;            // æ±ç”¨ã®çµæœæ ¼ç´ç”¨å¤‰æ•°ã€‚
-extern int ap;                // ã‚¢ã‚¯ã‚·ãƒ§ãƒ³ãƒã‚¤ãƒ³ãƒˆã€‚
-extern int sum_ap;            // ã‚¢ã‚¯ã‚·ãƒ§ãƒ³ãƒã‚¤ãƒ³ãƒˆã®åˆè¨ˆã€‚
-extern int m_ap;              // ç¾åœ¨ã®æœ€å¤§ã‚¢ã‚¯ã‚·ãƒ§ãƒ³ãƒã‚¤ãƒ³ãƒˆã€‚
-extern int m_sum_ap;          // æœ€å¤§ã‚¢ã‚¯ã‚·ãƒ§ãƒ³ãƒã‚¤ãƒ³ãƒˆã®åˆè¨ˆã€‚
-extern int current_weapon_id; // ç¾åœ¨è£…å‚™ã—ã¦ã„ã‚‹æ­¦å™¨ã®IDã€‚
-extern int can_magics[];      // ç¿’å¾—æ¸ˆã¿é­”æ³•ã®ãƒ•ãƒ©ã‚°ã€‚
-extern int can_weapon[];      // ä½¿ç”¨å¯èƒ½ãªæ­¦å™¨ã®ãƒ•ãƒ©ã‚°ã€‚
-extern int can_item[];        // ä½¿ç”¨å¯èƒ½ãªã‚¢ã‚¤ãƒ†ãƒ ã®ãƒ•ãƒ©ã‚°ã€‚
-extern int player_max_hp;     // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®æœ€å¤§HPã€‚
-extern int player_rest_hp;    // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®æ®‹ã‚ŠHPã€‚
+/* •Ï”éŒ¾ */
+extern char user_select;      // ƒ†[ƒU[‚Ì‘I‘ğB
+extern char name[10000];      // ƒvƒŒƒCƒ„[‚Ì–¼‘OB
+extern char call_name[10000]; // ƒvƒŒƒCƒ„[‚ÌŒÄ‚Ñ–¼B
+extern int level_of_story;    // ‘I‘ğ‚µ‚½ƒXƒg[ƒŠ[‚Ì“ïˆÕ“xB
+extern int money;             // ƒvƒŒƒCƒ„[‚ÌŠ‹àB
+extern int random_number;     // ”Ä—p—”B
+extern int random_number2;    // —\”õ‚Ì—”B
+extern int cache;             // ”Ä—p®”ƒLƒƒƒbƒVƒ…B
+extern int cache2;            // —\”õ‚Ì®”ƒLƒƒƒbƒVƒ…B
+extern int cache3[10000];     // ®”ƒLƒƒƒbƒVƒ…”z—ñB
+extern char cache_str[];      // ”Ä—p•¶š—ñƒLƒƒƒbƒVƒ…B
+extern int result;            // ”Ä—p‚ÌŒ‹‰ÊŠi”[—p•Ï”B
+extern int ap;                // ƒAƒNƒVƒ‡ƒ“ƒ|ƒCƒ“ƒgB
+extern int sum_ap;            // ƒAƒNƒVƒ‡ƒ“ƒ|ƒCƒ“ƒg‚Ì‡ŒvB
+extern int m_ap;              // Œ»İ‚ÌÅ‘åƒAƒNƒVƒ‡ƒ“ƒ|ƒCƒ“ƒgB
+extern int m_sum_ap;          // Å‘åƒAƒNƒVƒ‡ƒ“ƒ|ƒCƒ“ƒg‚Ì‡ŒvB
+extern int current_weapon_id; // Œ»İ‘•”õ‚µ‚Ä‚¢‚é•Ší‚ÌIDB
+extern int can_magics[];      // K“¾Ï‚İ–‚–@‚Ìƒtƒ‰ƒOB
+extern int can_weapon[];      // g—p‰Â”\‚È•Ší‚Ìƒtƒ‰ƒOB
+extern int can_item[];        // g—p‰Â”\‚ÈƒAƒCƒeƒ€‚Ìƒtƒ‰ƒOB
+extern int player_max_hp;     // ƒvƒŒƒCƒ„[‚ÌÅ‘åHPB
+extern int player_rest_hp;    // ƒvƒŒƒCƒ„[‚Ìc‚èHPB
 extern int player_max_mp;
-extern int player_rest_mp; // ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®æ®‹ã‚ŠMPã€‚
+extern int player_rest_mp; // ƒvƒŒƒCƒ„[‚Ìc‚èMPB
 extern int story_progress[];
 extern int quest_status[];
 extern int quest_kill_count[];
@@ -289,10 +289,10 @@ extern int last_battle_escaped;
 extern int game_finished;
 int seek_level(void);
 
-/* é–¢æ•°å®£è¨€ */
+/* ŠÖ”éŒ¾ */
 
-/* æ›¸å¼ä»˜ãã®æ–‡å­—åˆ—ã‚’è¡¨ç¤ºã™ã‚‹ã€‚
- å¼•æ•°: format = printfå½¢å¼ã®æ›¸å¼æ–‡å­—åˆ—ã€å¾Œç¶šã®å¼•æ•° = æ›¸å¼æŒ‡å®šã«å…¥ã‚Œã‚‹å€¤ */
+/* ‘®•t‚«‚Ì•¶š—ñ‚ğ•\¦‚·‚éB
+ ˆø”: format = printfŒ`®‚Ì‘®•¶š—ñAŒã‘±‚Ìˆø” = ‘®w’è‚É“ü‚ê‚é’l */
 void echof(const char* format, ...);
 void echof_skip(const char* format, ...);
 void register_named_voice(const char* name, const char* model_name, const char* style_name);
@@ -305,66 +305,67 @@ void register_named_voice_ex(const char* name,
                              double volume_scale);
 void init_story_voices(void);
 void echof_voice(const char* voice_name, const char* format, ...);
+void echof_voice_parts(const char* voice_name, int part_count, ...);
 void wait_for_input_line(void);
-/* BGMã‚’å†ç”Ÿã™ã‚‹ã€‚
- å¼•æ•°: ãƒ•ã‚¡ã‚¤ãƒ«å */
+/* BGM‚ğÄ¶‚·‚éB
+ ˆø”: ƒtƒ@ƒCƒ‹–¼ */
 void play_bgm(const char* filename);
-/* BGMã‚’åœæ­¢ã™ã‚‹ã€‚
- å¼•æ•°: ãªã— */
+/* BGM‚ğ’â~‚·‚éB
+ ˆø”: ‚È‚µ */
 void stop_bgm(void);
-/* SEã‚’ä¸€åº¦ã ã‘å†ç”Ÿã™ã‚‹ã€‚BGMã‚„ä»–ã®SEã¨é‡ã­ã¦å†ç”Ÿå¯èƒ½ */
+/* SE‚ğˆê“x‚¾‚¯Ä¶‚·‚éBBGM‚â‘¼‚ÌSE‚Æd‚Ë‚ÄÄ¶‰Â”\ */
 void play_se(const char* filename);
-/* å†ç”Ÿä¸­ã®SEã‚’ã™ã¹ã¦åœæ­¢ã™ã‚‹ */
+/* Ä¶’†‚ÌSE‚ğ‚·‚×‚Ä’â~‚·‚é */
 void stop_se_all(void);
-// ç«¯æœ«ã®è¡¨ç¤ºã‚’æ¶ˆå»ã™ã‚‹ã€‚
+// ’[––‚Ì•\¦‚ğÁ‹‚·‚éB
 void cls(void);
-// æŒ‡å®šã—ãŸæ•µã¨ã®æˆ¦é—˜ã‚’å®Ÿè¡Œã™ã‚‹ã€‚
+// w’è‚µ‚½“G‚Æ‚Ìí“¬‚ğÀs‚·‚éB
 int battle(int e_id);
-/* ã‚¢ã‚¤ãƒ†ãƒ ã‚·ãƒ§ãƒƒãƒ—ã‚’é–‹ãã€‚
- å¼•æ•°: first_idä»¥é™ã«ã‚¢ã‚¤ãƒ†ãƒ IDã‚’æŒ‡å®šã—ã€æœ€å¾Œã¯-1ã§çµ‚äº† */
+/* ƒAƒCƒeƒ€ƒVƒ‡ƒbƒv‚ğŠJ‚­B
+ ˆø”: first_idˆÈ~‚ÉƒAƒCƒeƒ€ID‚ğw’è‚µAÅŒã‚Í-1‚ÅI—¹ */
 int item_shop(int first_id, ...);
-/* æ­¦å™¨ã‚·ãƒ§ãƒƒãƒ—ã‚’é–‹ãã€‚
- å¼•æ•°: first_idä»¥é™ã«æ­¦å™¨IDã‚’æŒ‡å®šã—ã€æœ€å¾Œã¯-1ã§çµ‚äº† */
+/* •ŠíƒVƒ‡ƒbƒv‚ğŠJ‚­B
+ ˆø”: first_idˆÈ~‚É•ŠíID‚ğw’è‚µAÅŒã‚Í-1‚ÅI—¹ */
 int weapon_shop(int first_id, ...);
-/* ç·åˆã‚·ãƒ§ãƒƒãƒ—ã‚’é–‹ãã€‚
- å¼•æ•°: å…ˆã«ã‚¢ã‚¤ãƒ†ãƒ IDã€æ¬¡ã«æ­¦å™¨IDã‚’æŒ‡å®šã—ã€ãã‚Œãã‚Œ-1ã§çµ‚äº† */
+/* ‘‡ƒVƒ‡ƒbƒv‚ğŠJ‚­B
+ ˆø”: æ‚ÉƒAƒCƒeƒ€IDAŸ‚É•ŠíID‚ğw’è‚µA‚»‚ê‚¼‚ê-1‚ÅI—¹ */
 int all_shop(int first_id, ...);
 /*
- * start_map_mode() ã®å¼•æ•°:
- *   filename  = ãƒãƒƒãƒ—ãƒ•ã‚¡ã‚¤ãƒ«åã€‚"random" ã®å ´åˆã¯ãƒ©ãƒ³ãƒ€ãƒ ãƒãƒƒãƒ—ã‚’ç”Ÿæˆã™ã‚‹ã€‚
- *   spawn_id  = é€šå¸¸ãƒãƒƒãƒ—ã§ä½¿ç”¨ã™ã‚‹ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®é–‹å§‹ä½ç½®IDã€‚
- *   has_enemy = æ•µã®æœ‰ç„¡ã€‚0 ã¯æ•µãªã—ã€1 ã¯æ•µã‚ã‚Šã€‚
+ * start_map_mode() ‚Ìˆø”:
+ *   filename  = ƒ}ƒbƒvƒtƒ@ƒCƒ‹–¼B"random" ‚Ìê‡‚Íƒ‰ƒ“ƒ_ƒ€ƒ}ƒbƒv‚ğ¶¬‚·‚éB
+ *   spawn_id  = ’Êíƒ}ƒbƒv‚Åg—p‚·‚éƒvƒŒƒCƒ„[‚ÌŠJnˆÊ’uIDB
+ *   has_enemy = “G‚Ì—L–³B0 ‚Í“G‚È‚µA1 ‚Í“G‚ ‚èB
  *
- * é€šå¸¸ãƒãƒƒãƒ—ã®å ´åˆ:
- *   start_map_mode("ãƒãƒƒãƒ—ãƒ•ã‚¡ã‚¤ãƒ«å", spawn_id, 0);
- *   start_map_mode("ãƒãƒƒãƒ—ãƒ•ã‚¡ã‚¤ãƒ«å", spawn_id, 1, æ•µID, æ•µID, ..., -1);
+ * ’Êíƒ}ƒbƒv‚Ìê‡:
+ *   start_map_mode("ƒ}ƒbƒvƒtƒ@ƒCƒ‹–¼", spawn_id, 0);
+ *   start_map_mode("ƒ}ƒbƒvƒtƒ@ƒCƒ‹–¼", spawn_id, 1, “GID, “GID, ..., -1);
  *
- * "random" ã®å ´åˆ:
- *   æ•µã‚ã‚Š:
+ * "random" ‚Ìê‡:
+ *   “G‚ ‚è:
  *     start_map_mode("random", 0, 1,
- *                    æ•µID, æ•µID, ..., -1,
- *                    ã‚¤ãƒ™ãƒ³ãƒˆè¨˜å·, ã‚¤ãƒ™ãƒ³ãƒˆèª¬æ˜æ–‡,
- *                    ã‚¤ãƒ™ãƒ³ãƒˆè¨˜å·, ã‚¤ãƒ™ãƒ³ãƒˆèª¬æ˜æ–‡, ..., -1);
- *   æ•µãªã—:
+ *                    “GID, “GID, ..., -1,
+ *                    ƒCƒxƒ“ƒg‹L†, ƒCƒxƒ“ƒgà–¾•¶,
+ *                    ƒCƒxƒ“ƒg‹L†, ƒCƒxƒ“ƒgà–¾•¶, ..., -1);
+ *   “G‚È‚µ:
  *     start_map_mode("random", 0, 0,
- *                    ã‚¤ãƒ™ãƒ³ãƒˆè¨˜å·, ã‚¤ãƒ™ãƒ³ãƒˆèª¬æ˜æ–‡,
- *                    ã‚¤ãƒ™ãƒ³ãƒˆè¨˜å·, ã‚¤ãƒ™ãƒ³ãƒˆèª¬æ˜æ–‡, ..., -1);
+ *                    ƒCƒxƒ“ƒg‹L†, ƒCƒxƒ“ƒgà–¾•¶,
+ *                    ƒCƒxƒ“ƒg‹L†, ƒCƒxƒ“ƒgà–¾•¶, ..., -1);
  *
- * æ•µIDã®ä¸€è¦§ã¯ -1 ã§çµ‚äº†ã™ã‚‹ã€‚ã‚¤ãƒ™ãƒ³ãƒˆã¯ã€Œè¨˜å·ã€ã¨ã€Œèª¬æ˜æ–‡ã€ã‚’
- * å¿…ãšãƒšã‚¢ã§æŒ‡å®šã—ã€æœ€å¾Œã« -1 ã‚’æŒ‡å®šã—ã¦çµ‚äº†ã™ã‚‹ã€‚
- * ä¾‹: start_map_mode("random", 0, 1, 20, 21, 22, -1,
- *                    'I', "ã‚¢ã‚¤ãƒ†ãƒ ã‚·ãƒ§ãƒƒãƒ—", 'B', "ãƒãƒˆãƒ«", -1);
+ * “GID‚Ìˆê——‚Í -1 ‚ÅI—¹‚·‚éBƒCƒxƒ“ƒg‚Íu‹L†v‚Æuà–¾•¶v‚ğ
+ * •K‚¸ƒyƒA‚Åw’è‚µAÅŒã‚É -1 ‚ğw’è‚µ‚ÄI—¹‚·‚éB
+ * —á: start_map_mode("random", 0, 1, 20, 21, 22, -1,
+ *                    'I', "ƒAƒCƒeƒ€ƒVƒ‡ƒbƒv", 'B', "ƒoƒgƒ‹", -1);
  */
 void start_map_mode(const char* filename, int spawn_id, int has_enemy, ...);
-// ãƒ—ãƒ¬ã‚¤ãƒ¤ãƒ¼ã®è£…å‚™ã‚’å¤‰æ›´ã™ã‚‹ã€‚
+// ƒvƒŒƒCƒ„[‚Ì‘•”õ‚ğ•ÏX‚·‚éB
 void change(int weapon_id);
-// ã‚²ãƒ¼ãƒ ãƒ‡ãƒ¼ã‚¿ã‚’åˆæœŸåŒ–ã™ã‚‹ã€‚
+// ƒQ[ƒ€ƒf[ƒ^‚ğ‰Šú‰»‚·‚éB
 void set_up(void);
-// ãƒ—ãƒ­ãƒ­ãƒ¼ã‚°ã‚’å®Ÿè¡Œã™ã‚‹ã€‚
+// ƒvƒƒ[ƒO‚ğÀs‚·‚éB
 void prologue(void);
-// ãƒ¡ã‚¤ãƒ³ã‚¹ãƒˆãƒ¼ãƒªãƒ¼ã‚’å®Ÿè¡Œã™ã‚‹ã€‚
+// ƒƒCƒ“ƒXƒg[ƒŠ[‚ğÀs‚·‚éB
 int story_1(void);
-// ãƒ‡ãƒãƒƒã‚°ãƒ¡ãƒ‹ãƒ¥ãƒ¼ã‚’å®Ÿè¡Œã™ã‚‹ã€‚
+// ƒfƒoƒbƒOƒƒjƒ…[‚ğÀs‚·‚éB
 int debug(void);
 
 void play_happy_ending(void);
@@ -380,7 +381,7 @@ int load(void);
 int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map, int* out_map_x, int* out_map_y);
 void fputs_string(char str[], FILE* fp);
 
-// ã‚¯ã‚¨ã‚¹ãƒˆã‚’å®Ÿè¡Œã™ã‚‹ã€‚
+// ƒNƒGƒXƒg‚ğÀs‚·‚éB
 int quest(int quest_id);
 void check_quest_kill(int enemy_id);
 
