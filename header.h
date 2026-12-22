@@ -303,6 +303,7 @@ void register_named_voice_ex(const char* name,
                              double pitch_scale,
                              double intonation_scale,
                              double volume_scale);
+void init_story_voices(void);
 void echof_voice(const char* voice_name, const char* format, ...);
 void wait_for_input_line(void);
 /* BGMを再生する。

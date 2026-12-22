@@ -316,6 +316,7 @@ static int run_test_mode(char* const modes[], int mode_count) {
 
 int main(int argc, char* argv[]) {
     int debug_mode = 0;
+    init_story_voices();
     configure_console_encoding();
     if (argc >= 2) {
         int test_arg_start = 1;

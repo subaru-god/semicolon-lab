@@ -13,3 +13,5 @@ x64/
 ƒZƒ~ƒRƒƒ“.vcxproj.user
 /.gitignore
 save_data/
+AivisSpeech-Engine/
+aivis_cache/

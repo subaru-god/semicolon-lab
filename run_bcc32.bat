@@ -87,7 +87,7 @@ exit /b 0
 
 :LINK_OBJECTS
 echo Linking semicolon.exe...
-"%BCC32%" -esemicolon.exe battle.obj change.obj main.obj map.obj quest.obj shop.obj story.obj sys.obj winmm.lib
+"%BCC32%" -emain.exe battle.obj change.obj main.obj map.obj quest.obj shop.obj story.obj sys.obj winmm.lib
 if errorlevel 1 (
 	echo Linking failed.
 ) else (

@@ -184,6 +184,18 @@ void register_named_voice(const char* name, const char* model_name, const char* 
     register_named_voice_ex(name, model_name, style_name, 1.0, 0.0, 1.0, 1.0);
 }
 
+void init_story_voices(void) {
+    // 人物名 音声モデル名 音声スタイル 話速 音程 抑揚 音量
+    register_named_voice_ex("ナレーション", "花音", "ノーマル", 1.02, 0.02, 1.05, 1.00);
+    register_named_voice_ex("勇者", "まお", "ノーマル", 1.08, 0.04, 1.15, 1.00);
+    register_named_voice_ex("母", "コハク", "あまあま", 0.96, 0.09, 1.35, 0.95);
+    register_named_voice_ex("父", "阿井田 茂", "Heavy", 0.78, -0.10, 0.70, 1.15);
+    register_named_voice_ex("長老", "ろてじん", "ノーマル", 0.78, -0.10, 0.75, 1.10);
+    register_named_voice_ex("魔王", "阿井田 茂", "Shout", 1.24, 0.08, 1.40, 1.15);
+    register_named_voice_ex("ボス", "阿井田 茂", "Heavy", 0.78, -0.10, 0.70, 1.15);
+    register_named_voice_ex("村人", "コハク", "ノーマル", 1.16, 0.06, 1.25, 1.00);
+}
+
 void echof_voice(const char* voice_name, const char* format, ...) {
     const NamedVoice* voice;
     va_list args;
