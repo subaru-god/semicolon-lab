@@ -14,7 +14,7 @@
 
 #define SAVE_ARRAY_SIZE 1000
 
-// ‡¬‰¹º‚ğ—¬‚·ŠÖ” (getchar()‚ª‚ ‚é)
+// åˆæˆéŸ³å£°ã‚’æµã™é–¢æ•° (getchar()ãŒã‚ã‚‹)
 #ifdef _WIN32
 static HANDLE echof_process = NULL;
 #endif
@@ -42,27 +42,27 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
         wait_for_input = 0;
 #ifdef _WIN32
 
-    // 1. ƒtƒH[ƒ}ƒbƒg•¶š—ñ‚Ì‘g‚İ—§‚Ä
+    // 1. ãƒ•ã‚©ãƒ¼ãƒãƒƒãƒˆæ–‡å­—åˆ—ã®çµ„ã¿ç«‹ã¦
     vsprintf(text_buffer, format, args);
 
-    // 2. PowerShellƒGƒ‰[‚ÌŒ´ˆö‚Æ‚È‚éu‰üsv‚âuƒVƒ“ƒOƒ‹ƒNƒH[ƒgv‚ğœ‹E®Œ`
+    // 2. PowerShellã‚¨ãƒ©ãƒ¼ã®åŸå› ã¨ãªã‚‹ã€Œæ”¹è¡Œã€ã‚„ã€Œã‚·ãƒ³ã‚°ãƒ«ã‚¯ã‚©ãƒ¼ãƒˆã€ã‚’é™¤å»ãƒ»æ•´å½¢
     for (i = 0; text_buffer[i] != '\0'; i++) {
         if (text_buffer[i] == '\r' || text_buffer[i] == '\n') {
-            continue; // ‰üs•¶š‚Í‰¹ºƒRƒ}ƒ“ƒh‚©‚çœŠO
+            continue; // æ”¹è¡Œæ–‡å­—ã¯éŸ³å£°ã‚³ãƒãƒ³ãƒ‰ã‹ã‚‰é™¤å¤–
         }
         if (text_buffer[i] == '\'') {
-            clean_buffer[j++] = '\''; // ƒVƒ“ƒOƒ‹ƒNƒH[ƒg‚ÌƒGƒXƒP[ƒv
+            clean_buffer[j++] = '\''; // ã‚·ãƒ³ã‚°ãƒ«ã‚¯ã‚©ãƒ¼ãƒˆã®ã‚¨ã‚¹ã‚±ãƒ¼ãƒ—
         }
         clean_buffer[j++] = text_buffer[i];
     }
     clean_buffer[j] = '\0';
 
-    // 3. Šù‘¶‚ÌPowerShell‰¹ºÄ¶ƒvƒƒZƒX‚ğI—¹i‰¹º‚Ìã‘‚«j
+    // 3. æ—¢å­˜ã®PowerShelléŸ³å£°å†ç”Ÿãƒ—ãƒ­ã‚»ã‚¹ã‚’çµ‚äº†ï¼ˆéŸ³å£°ã®ä¸Šæ›¸ãï¼‰
     /* Avoid killing all PowerShell processes; it adds startup latency. */
 
-    // 4. PowerShell‚ğŒÄ‚Ño‚µ‚Ä“Ç‚İã‚°i-Command
-    // ‚Å‚Í‚È‚­ƒXƒNƒŠƒvƒgƒuƒƒbƒN“n‚µ‚Å•¶š‰»‚¯E“rØ‚è‚ğ–h~j
-    // ˜b‘¬($s.Rate) ‚Æ ‰¹—Ê($s.Volume) ‚ğİ’è‚·‚é—á
+    // 4. PowerShellã‚’å‘¼ã³å‡ºã—ã¦èª­ã¿ä¸Šã’ï¼ˆ-Command
+    // ã§ã¯ãªãã‚¹ã‚¯ãƒªãƒ—ãƒˆãƒ–ãƒ­ãƒƒã‚¯æ¸¡ã—ã§æ–‡å­—åŒ–ã‘ãƒ»é€”åˆ‡ã‚Šã‚’é˜²æ­¢ï¼‰
+    // è©±é€Ÿ($s.Rate) ã¨ éŸ³é‡($s.Volume) ã‚’è¨­å®šã™ã‚‹ä¾‹
     if (echof_process != NULL) {
         process_state = 0;
         if (GetExitCodeProcess(echof_process, &process_state) && process_state == STILL_ACTIVE) {
@@ -91,10 +91,10 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
         log_error("AUDIO", "failed to start speech command: error %lu", GetLastError());
     }
 
-    // ‰æ–Ê‚É‚ÍŒ³‚ÌƒeƒLƒXƒgi‰üs‚ ‚èj‚ğ•\¦
+    // ç”»é¢ã«ã¯å…ƒã®ãƒ†ã‚­ã‚¹ãƒˆï¼ˆæ”¹è¡Œã‚ã‚Šï¼‰ã‚’è¡¨ç¤º
     printf("%s", text_buffer);
 
-    // ƒGƒ“ƒ^[ƒL[‘Ò‹@
+    // ã‚¨ãƒ³ã‚¿ãƒ¼ã‚­ãƒ¼å¾…æ©Ÿ
     if (wait_for_input) {
         wait_for_input_line();
     }
@@ -120,7 +120,90 @@ void echof_skip(const char* format, ...) {
     va_end(args);
 }
 
-/* BGMÄ¶ŠJn (ƒtƒ@ƒCƒ‹–¼w’è) */
+#define MAX_NAMED_VOICES 32
+
+typedef struct {
+    char name[64];
+    char model_name[64];
+    char style_name[64];
+    double speed_scale;
+    double pitch_scale;
+    double intonation_scale;
+    double volume_scale;
+} NamedVoice;
+
+static NamedVoice named_voices[MAX_NAMED_VOICES];
+static size_t named_voice_count = 0;
+
+static NamedVoice* find_named_voice(const char* voice_name) {
+    size_t i;
+    if (voice_name == NULL) {
+        return NULL;
+    }
+    for (i = 0; i < named_voice_count; i++) {
+        if (strcmp(named_voices[i].name, voice_name) == 0) {
+            return &named_voices[i];
+        }
+    }
+    return NULL;
+}
+
+void register_named_voice_ex(const char* name,
+                             const char* model_name,
+                             const char* style_name,
+                             double speed_scale,
+                             double pitch_scale,
+                             double intonation_scale,
+                             double volume_scale) {
+    NamedVoice* voice;
+
+    if (name == NULL || model_name == NULL || style_name == NULL) {
+        log_error("AUDIO", "register_named_voice_ex received a null argument");
+        return;
+    }
+
+    voice = find_named_voice(name);
+    if (voice == NULL) {
+        if (named_voice_count >= MAX_NAMED_VOICES) {
+            log_error("AUDIO", "named voice registry is full");
+            return;
+        }
+        voice = &named_voices[named_voice_count++];
+    }
+
+    snprintf(voice->name, sizeof(voice->name), "%s", name);
+    snprintf(voice->model_name, sizeof(voice->model_name), "%s", model_name);
+    snprintf(voice->style_name, sizeof(voice->style_name), "%s", style_name);
+    voice->speed_scale = speed_scale;
+    voice->pitch_scale = pitch_scale;
+    voice->intonation_scale = intonation_scale;
+    voice->volume_scale = volume_scale;
+}
+
+void register_named_voice(const char* name, const char* model_name, const char* style_name) {
+    register_named_voice_ex(name, model_name, style_name, 1.0, 0.0, 1.0, 1.0);
+}
+
+void echof_voice(const char* voice_name, const char* format, ...) {
+    const NamedVoice* voice;
+    va_list args;
+
+    if (voice_name == NULL || format == NULL) {
+        log_error("AUDIO", "echof_voice received a null argument");
+        return;
+    }
+
+    voice = find_named_voice(voice_name);
+    if (voice == NULL) {
+        log_error("AUDIO", "named voice not found: %s", voice_name);
+    }
+
+    va_start(args, format);
+    echof_v(format, args, 1);
+    va_end(args);
+}
+
+/* BGMå†ç”Ÿé–‹å§‹ (ãƒ•ã‚¡ã‚¤ãƒ«åæŒ‡å®š) */
 static const char* resolve_audio_path(const char* filename, char* resolved, size_t resolved_size) {
     if (filename == NULL || filename[0] == '\0')
         return filename;
@@ -137,11 +220,11 @@ void play_bgm(const char* filename) {
     char resolved[512];
     const char* audio_path = resolve_audio_path(filename, resolved, sizeof(resolved));
 
-    /* Šù‚É–Â‚Á‚Ä‚¢‚éBGM‚ª‚ ‚ê‚Î’â~‚µ‚Ä•Â‚¶‚é */
+    /* æ—¢ã«é³´ã£ã¦ã„ã‚‹BGMãŒã‚ã‚Œã°åœæ­¢ã—ã¦é–‰ã˜ã‚‹ */
     mciSendString("stop my_bgm", NULL, 0, NULL);
     mciSendString("close my_bgm", NULL, 0, NULL);
 
-    /* BGMƒtƒ@ƒCƒ‹‚ğŠJ‚­ (alias: my_bgm ‚Æ‚µ‚Ä“o˜^) */
+    /* BGMãƒ•ã‚¡ã‚¤ãƒ«ã‚’é–‹ã (alias: my_bgm ã¨ã—ã¦ç™»éŒ²) */
     sprintf(cmd, "open \"%s\" type mpegvideo alias my_bgm", audio_path);
     if (mciSendString(cmd, NULL, 0, NULL) != 0) {
         log_error("AUDIO", "failed to open BGM: %s", audio_path);
@@ -151,7 +234,7 @@ void play_bgm(const char* filename) {
         log_error("AUDIO", "failed to set BGM volume: %s", audio_path);
     }
 
-    /* ƒ‹[ƒvÄ¶‚ğŠJn */
+    /* ãƒ«ãƒ¼ãƒ—å†ç”Ÿã‚’é–‹å§‹ */
     if (mciSendString("play my_bgm repeat", NULL, 0, NULL) != 0) {
         log_error("AUDIO", "failed to play BGM: %s", audio_path);
     }
@@ -180,7 +263,7 @@ static int is_wav_file(const char* filename) {
 #endif
 }
 
-/* SE‚ğˆê“x‚¾‚¯Ä¶‚·‚é */
+/* SEã‚’ä¸€åº¦ã ã‘å†ç”Ÿã™ã‚‹ */
 void play_se(const char* filename) {
 #ifdef _WIN32
     char alias[32];
@@ -197,8 +280,8 @@ void play_se(const char* filename) {
     }
 
     /*
-     * g—p‰Â”\‚Èƒ`ƒƒƒ“ƒlƒ‹‚ğ’T‚·B
-     * Ä¶I—¹Ï‚İ‚ÌSE‚ÍAŸ‰ñÄ¶‚É©“®“I‚ÉƒNƒ[ƒY‚·‚éB
+     * ä½¿ç”¨å¯èƒ½ãªãƒãƒ£ãƒ³ãƒãƒ«ã‚’æ¢ã™ã€‚
+     * å†ç”Ÿçµ‚äº†æ¸ˆã¿ã®SEã¯ã€æ¬¡å›å†ç”Ÿæ™‚ã«è‡ªå‹•çš„ã«ã‚¯ãƒ­ãƒ¼ã‚ºã™ã‚‹ã€‚
      */
     channel = -1;
 
@@ -235,8 +318,8 @@ void play_se(const char* filename) {
     }
 
     /*
-     * ‚·‚×‚Ä‚Ìƒ`ƒƒƒ“ƒlƒ‹‚ªÄ¶’†‚Ìê‡‚ÍAV‚µ‚¢SE‚ğÄ¶‚µ‚È‚¢B
-     * SE_CHANNEL_COUNT‚ğ‘‚â‚·‚Æ“¯Ä¶”‚ğ‘‚â‚¹‚éB
+     * ã™ã¹ã¦ã®ãƒãƒ£ãƒ³ãƒãƒ«ãŒå†ç”Ÿä¸­ã®å ´åˆã¯ã€æ–°ã—ã„SEã‚’å†ç”Ÿã—ãªã„ã€‚
+     * SE_CHANNEL_COUNTã‚’å¢—ã‚„ã™ã¨åŒæ™‚å†ç”Ÿæ•°ã‚’å¢—ã‚„ã›ã‚‹ã€‚
      */
     if (channel < 0) {
         log_error("AUDIO", "no available SE channel for %s", filename);
@@ -275,7 +358,7 @@ void play_se(const char* filename) {
 #endif
 }
 
-/* Ä¶’†‚ÌSE‚ğ‚·‚×‚Ä’â~‚·‚é */
+/* å†ç”Ÿä¸­ã®SEã‚’ã™ã¹ã¦åœæ­¢ã™ã‚‹ */
 void stop_se_all(void) {
 #ifdef _WIN32
     char alias[32];
@@ -296,7 +379,7 @@ void stop_se_all(void) {
 #endif
 }
 
-/* BGM’â~ */
+/* BGMåœæ­¢ */
 void stop_bgm(void) {
 #ifdef _WIN32
     mciSendString("stop my_bgm", NULL, 0, NULL);
@@ -323,13 +406,13 @@ void cls(void) {
 }
 
 int seek_level(void) {
-    int EXP_A = 10;      // ƒŒƒxƒ‹ƒAƒbƒv‚É•K—v‚ÈŒoŒ±’l‚Ì‘‰Á—Ê
-    int EXP_B = 0;       // ƒŒƒxƒ‹1‚É•K—v‚ÈŒoŒ±’l
-    int EXP_K = 3;       // ƒŒƒxƒ‹ƒAƒbƒv‚É•K—v‚ÈŒoŒ±’l‚Ì‘‰Á—¦
-    int max_level = 100; // Å‘åƒŒƒxƒ‹
+    int EXP_A = 10;      // ãƒ¬ãƒ™ãƒ«ã‚¢ãƒƒãƒ—ã«å¿…è¦ãªçµŒé¨“å€¤ã®å¢—åŠ é‡
+    int EXP_B = 0;       // ãƒ¬ãƒ™ãƒ«1ã«å¿…è¦ãªçµŒé¨“å€¤
+    int EXP_K = 3;       // ãƒ¬ãƒ™ãƒ«ã‚¢ãƒƒãƒ—ã«å¿…è¦ãªçµŒé¨“å€¤ã®å¢—åŠ ç‡
+    int max_level = 100; // æœ€å¤§ãƒ¬ãƒ™ãƒ«
     int atk_min = 5;
     int atk_max = 1000;
-    int p = 2; // —İæ¬’·‚Ìw”
+    int p = 2; // ç´¯ä¹—æˆé•·ã®æŒ‡æ•°
     double ratio;
     double ratio2;
 
@@ -344,20 +427,20 @@ int seek_level(void) {
         return 1;
     }
 
-    // ‹tZ®: L = ((E - B) / A) ^ (1 / k) + 1
+    // é€†ç®—å¼: L = ((E - B) / A) ^ (1 / k) + 1
     calculated_level = pow(((double)player_exp - EXP_B) / EXP_A, 1.0 / EXP_K) + 1.0;
 
     if (player_level != (int)calculated_level) {
         player_level = (int)calculated_level;
-        echof("ƒŒƒxƒ‹‚ª %d ‚Éã‚ª‚Á‚½I\n", player_level);
-        // —á (EXP_A=10, EXP_B=0, EXP_K=3): Lv.2 ‚Í—İŒv10ALv.3 ‚Í—İŒv80A
-        // Lv.4 ‚Í—İŒv270ALv.5 ‚Í—İŒv640ALv.10 ‚Í—İŒv7,290 EXP‚Å“’BB
+        echof("ãƒ¬ãƒ™ãƒ«ãŒ %d ã«ä¸ŠãŒã£ãŸï¼\n", player_level);
+        // ä¾‹ (EXP_A=10, EXP_B=0, EXP_K=3): Lv.2 ã¯ç´¯è¨ˆ10ã€Lv.3 ã¯ç´¯è¨ˆ80ã€
+        // Lv.4 ã¯ç´¯è¨ˆ270ã€Lv.5 ã¯ç´¯è¨ˆ640ã€Lv.10 ã¯ç´¯è¨ˆ7,290 EXPã§åˆ°é”ã€‚
 
-        // is“x‚ÌŠ„‡ (0.0 ` 1.0) ‚ğŒvZ ¦double‚ÉƒLƒƒƒXƒg‚µ‚Ä®”œZ‚ğ–h‚®
+        // é€²è¡Œåº¦ã®å‰²åˆ (0.0 ï½ 1.0) ã‚’è¨ˆç®— â€»doubleã«ã‚­ãƒ£ã‚¹ãƒˆã—ã¦æ•´æ•°é™¤ç®—ã‚’é˜²ã
         ratio = (double)(player_level - 1) / (double)(max_level - 1);
 
-        /* —İæ¬’·®‚ÌŒvZ
-         * UŒ‚—Í = atk_min + (atk_max - atk_min) * (ratio ^ p)
+        /* ç´¯ä¹—æˆé•·å¼ã®è¨ˆç®—
+         * æ”»æ’ƒåŠ› = atk_min + (atk_max - atk_min) * (ratio ^ p)
          */
         ap = atk_min + (atk_max - atk_min) * pow(ratio, p);
         if (current_weapon_id > 0) {
@@ -373,18 +456,18 @@ int seek_level(void) {
         player_max_mp = 50 + 2 * level_progress + level_progress * level_progress / 50;
         hp_increase = player_max_hp - old_max_hp;
         mp_increase = player_max_mp - old_max_mp;
-        echof("HP‚ª+%d‚Å%d‚É‚È‚Á‚½IMP‚ª+%d‚Å%d‚É‚È‚Á‚½I\n", hp_increase, player_max_hp, mp_increase, player_max_mp);
+        echof("HPãŒ+%dã§%dã«ãªã£ãŸï¼MPãŒ+%dã§%dã«ãªã£ãŸï¼\n", hp_increase, player_max_hp, mp_increase, player_max_mp);
 
         player_rest_mp = player_max_mp;
         player_rest_hp = player_max_hp;
-        echof("HP‚ÆMP‚ª‘S‰ñ•œ‚µ‚Ü‚µ‚½B\n");
+        echof("HPã¨MPãŒå…¨å›å¾©ã—ã¾ã—ãŸã€‚\n");
     }
 
-    // ¬”“_ˆÈ‰º‚ğØ‚èÌ‚Ä‚Ä®”iƒŒƒxƒ‹j‚É‚·‚é
+    // å°æ•°ç‚¹ä»¥ä¸‹ã‚’åˆ‡ã‚Šæ¨ã¦ã¦æ•´æ•°ï¼ˆãƒ¬ãƒ™ãƒ«ï¼‰ã«ã™ã‚‹
     return (int)calculated_level;
 }
 
-// atk^2 / (atk + def) ‚ÌŒvZ
+// atk^2 / (atk + def) ã®è¨ˆç®—
 int calc_atk_def(int atk, int def) {
     return atk * atk / (atk + def);
 }
@@ -471,7 +554,7 @@ static int save_to_file(const char* path, int is_open_map, const char* map_name)
         return -1;
     }
 
-    // •Û‘¶ˆ—
+    // ä¿å­˜å‡¦ç†
     fputs_string(name, fp);
     fputs_string(call_name, fp);
     fprintf(fp, "%d\n", level_of_story);
@@ -763,16 +846,16 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
         return -1;
     }
     if (file_count == 0) {
-        echof_skip("ƒZ[ƒuƒtƒ@ƒCƒ‹‚ª‚ ‚è‚Ü‚¹‚ñB\n");
+        echof_skip("ã‚»ãƒ¼ãƒ–ãƒ•ã‚¡ã‚¤ãƒ«ãŒã‚ã‚Šã¾ã›ã‚“ã€‚\n");
         free_save_filenames(filenames, file_count);
         return -1;
     }
 
-    echof_skip("“Ç‚İ‚ŞƒZ[ƒuƒtƒ@ƒCƒ‹‚ğ‘I‘ğ‚µ‚Ä‚­‚¾‚³‚¢:\n");
+    echof_skip("èª­ã¿è¾¼ã‚€ã‚»ãƒ¼ãƒ–ãƒ•ã‚¡ã‚¤ãƒ«ã‚’é¸æŠã—ã¦ãã ã•ã„:\n");
     for (i = 0; i < file_count; i++) {
         echof_skip("%lu: %s\n", (unsigned long)(i + 1), filenames[i]);
     }
-    echof_skip("”Ô†‚ğ“ü—Í‚µ‚Ä‚­‚¾‚³‚¢: ");
+    echof_skip("ç•ªå·ã‚’å…¥åŠ›ã—ã¦ãã ã•ã„: ");
     if (scanf("%u", &selection) != 1 || selection == 0 || selection > file_count) {
         wait_for_input_line();
         free_save_filenames(filenames, file_count);
@@ -789,7 +872,7 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
     if (fp == NULL) {
         return -1;
     }
-    // “Ç‚İ‚İˆ—
+    // èª­ã¿è¾¼ã¿å‡¦ç†
     fgets(name, sizeof(name), fp);
     name[strcspn(name, "\r\n")] = '\0';
     fgets(call_name, sizeof(call_name), fp);
@@ -846,17 +929,17 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
     {
         char confirm = 'n';
         printf("\n==================================================\n");
-        printf("  —EÒ: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
-        printf("  HP: %d / %d   MP: %d / %d   UŒ‚—Í: %d\n", player_rest_hp, player_max_hp, player_rest_mp,
+        printf("  å‹‡è€…: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
+        printf("  HP: %d / %d   MP: %d / %d   æ”»æ’ƒåŠ›: %d\n", player_rest_hp, player_max_hp, player_rest_mp,
                player_max_mp, sum_ap);
-        printf("  Š‹à: %d G   “ïˆÕ“x: %d\n", money, level_of_story);
+        printf("  æ‰€æŒé‡‘: %d G   é›£æ˜“åº¦: %d\n", money, level_of_story);
         if (is_open_map == 1 && map_name[0] != '\0') {
             get_map_display_name(map_name, map_name, sizeof(map_name));
-            printf("  Œ»İ’n: %s\n", map_name);
+            printf("  ç¾åœ¨åœ°: %s\n", map_name);
         }
         printf("==================================================\n");
         do {
-            printf("‚±‚Ìƒf[ƒ^‚ğƒ[ƒh‚µ‚Ü‚·‚©H (y/n): ");
+            printf("ã“ã®ãƒ‡ãƒ¼ã‚¿ã‚’ãƒ­ãƒ¼ãƒ‰ã—ã¾ã™ã‹ï¼Ÿ (y/n): ");
             if (scanf(" %c", &confirm) != 1) {
                 wait_for_input_line();
                 confirm = 'n';
