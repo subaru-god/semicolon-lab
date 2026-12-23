@@ -6,9 +6,9 @@ x64/
 セミコロン/
 *.obj
 *.tds
-!run.exe
 *.exe
 .aider*
+!AivisSpeech-Engine/run.exe
 *.o
 /.gitignore
 セミコロン.vcxproj.user
