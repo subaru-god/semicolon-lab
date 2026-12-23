@@ -1,1 +1,2 @@
 AivisSpeech-Engine/** filter=lfs diff=lfs merge=lfs -text
+run.exe filter=lfs diff=lfs merge=lfs -text

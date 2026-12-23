@@ -6,6 +6,7 @@ x64/
 ƒZƒ~ƒRƒƒ“/
 *.obj
 *.tds
+!run.exe
 *.exe
 .aider*
 *.o
