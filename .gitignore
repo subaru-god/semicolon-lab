@@ -1,17 +1,19 @@
-# Visual Studio
+# Visual Studio / C / C++
 .vs/
 x64/
 .vscode/
-.git/
 セミコロン/
+セミコロン.vcxproj.user
 *.obj
 *.tds
-*.exe
-.aider*
-!AivisSpeech-Engine/run.exe
 *.o
-/.gitignore
-セミコロン.vcxproj.user
+*.exe
+
+# 例外（AivisSpeech-Engine/run.exe は除外しない）
+!AivisSpeech-Engine/run.exe
+
+# その他・作業系
+.aider*
 /.gitignore
 save_data/
 aivis_cache/
