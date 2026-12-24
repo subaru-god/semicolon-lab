@@ -73,22 +73,21 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
     }
 
     sprintf(command_buffer,
-        "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
-        "\"Add-Type -AssemblyName System.Speech; "
-        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-        "$s.Rate = 3; $s.Volume = 100; $s.Speak('%s');\"",
-        clean_buffer);
+            "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
+            "\"Add-Type -AssemblyName System.Speech; "
+            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+            "$s.Rate = 3; $s.Volume = 100; $s.Speak('%s');\"",
+            clean_buffer);
 
     memset(&startup_info, 0, sizeof(startup_info));
     startup_info.cb = sizeof(startup_info);
     memset(&process_info, 0, sizeof(process_info));
 
     if (CreateProcessA(NULL, command_buffer, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &startup_info,
-        &process_info)) {
+                       &process_info)) {
         echof_process = process_info.hProcess;
         CloseHandle(process_info.hThread);
-    }
-    else {
+    } else {
         log_error("AUDIO", "failed to start speech command: error %lu", GetLastError());
     }
 
@@ -109,11 +108,8 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
 
 #define ECHOF_NARRATION_VOICE "ナレーション"
 
-static void echof_voice_ex(const char* voice_name,
-    const char* format,
-    va_list args,
-    int wait_for_input,
-    int trailing_newline);
+static void echof_voice_ex(const char* voice_name, const char* format, va_list args, int wait_for_input,
+                           int trailing_newline);
 
 void echof(const char* format, ...) {
     va_list args;
@@ -167,13 +163,8 @@ static NamedVoice* find_named_voice(const char* voice_name) {
     return NULL;
 }
 
-void register_named_voice_ex(const char* name,
-    const char* model_name,
-    const char* style_name,
-    double speed_scale,
-    double pitch_scale,
-    double intonation_scale,
-    double volume_scale) {
+void register_named_voice_ex(const char* name, const char* model_name, const char* style_name, double speed_scale,
+                             double pitch_scale, double intonation_scale, double volume_scale) {
     NamedVoice* voice;
 
     if (name == NULL || model_name == NULL || style_name == NULL) {
@@ -234,33 +225,48 @@ static int lookup_aivis_speaker_id(const char* model_name, const char* style_nam
         return -1;
     }
     if (strcmp(model_name, "まお") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0) return 888753760;
-        if (strcmp(style_name, "ふつー") == 0) return 888753761;
-        if (strcmp(style_name, "あまあま") == 0) return 888753762;
-        if (strcmp(style_name, "おちつき") == 0) return 888753763;
-        if (strcmp(style_name, "からかい") == 0) return 888753764;
-        if (strcmp(style_name, "せつなめ") == 0) return 888753765;
-    }
-    else if (strcmp(model_name, "ろてじん") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0) return 391794336;
-    }
-    else if (strcmp(model_name, "コハク") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0) return 1878365376;
-        if (strcmp(style_name, "あまあま") == 0) return 1878365377;
-        if (strcmp(style_name, "せつなめ") == 0) return 1878365378;
-        if (strcmp(style_name, "ねむたい") == 0) return 1878365379;
-    }
-    else if (strcmp(model_name, "花音") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0) return 1325133120;
-    }
-    else if (strcmp(model_name, "阿井田 茂") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0) return 1310138976;
-        if (strcmp(style_name, "Calm") == 0) return 1310138977;
-        if (strcmp(style_name, "Far") == 0) return 1310138978;
-        if (strcmp(style_name, "Heavy") == 0) return 1310138979;
-        if (strcmp(style_name, "Mid") == 0) return 1310138980;
-        if (strcmp(style_name, "Shout") == 0) return 1310138981;
-        if (strcmp(style_name, "Surprise") == 0) return 1310138982;
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 888753760;
+        if (strcmp(style_name, "ふつー") == 0)
+            return 888753761;
+        if (strcmp(style_name, "あまあま") == 0)
+            return 888753762;
+        if (strcmp(style_name, "おちつき") == 0)
+            return 888753763;
+        if (strcmp(style_name, "からかい") == 0)
+            return 888753764;
+        if (strcmp(style_name, "せつなめ") == 0)
+            return 888753765;
+    } else if (strcmp(model_name, "ろてじん") == 0) {
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 391794336;
+    } else if (strcmp(model_name, "コハク") == 0) {
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 1878365376;
+        if (strcmp(style_name, "あまあま") == 0)
+            return 1878365377;
+        if (strcmp(style_name, "せつなめ") == 0)
+            return 1878365378;
+        if (strcmp(style_name, "ねむたい") == 0)
+            return 1878365379;
+    } else if (strcmp(model_name, "花音") == 0) {
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 1325133120;
+    } else if (strcmp(model_name, "阿井田 茂") == 0) {
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 1310138976;
+        if (strcmp(style_name, "Calm") == 0)
+            return 1310138977;
+        if (strcmp(style_name, "Far") == 0)
+            return 1310138978;
+        if (strcmp(style_name, "Heavy") == 0)
+            return 1310138979;
+        if (strcmp(style_name, "Mid") == 0)
+            return 1310138980;
+        if (strcmp(style_name, "Shout") == 0)
+            return 1310138981;
+        if (strcmp(style_name, "Surprise") == 0)
+            return 1310138982;
     }
     return -1;
 }
@@ -313,8 +319,8 @@ static int ensure_aivis_engine_running(void) {
         ZeroMemory(&pi, sizeof(pi));
         snprintf(cmd_line, sizeof(cmd_line), "\"%s\"", full_exe);
 
-        if (!CreateProcessA(full_exe, cmd_line, NULL, NULL, FALSE,
-            CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, NULL, full_dir, &si, &pi)) {
+        if (!CreateProcessA(full_exe, cmd_line, NULL, NULL, FALSE, CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, NULL,
+                            full_dir, &si, &pi)) {
             fprintf(stderr, "[AUDIO] CreateProcessA failed (err=%lu)\n", GetLastError());
             return 0;
         }
@@ -357,10 +363,7 @@ static unsigned long fnv1a_32(const char* data, size_t len) {
     return h;
 }
 
-static int prepare_aivis_wav(const NamedVoice* voice,
-    const char* text,
-    char* out_wav_path,
-    size_t out_size) {
+static int prepare_aivis_wav(const NamedVoice* voice, const char* text, char* out_wav_path, size_t out_size) {
     int speaker_id;
     char clean_text[1024];
     char key_buf[1280];
@@ -393,9 +396,8 @@ static int prepare_aivis_wav(const NamedVoice* voice,
 
     CreateDirectoryA("aivis_cache", NULL);
 
-    snprintf(key_buf, sizeof(key_buf), "%d|%.3f|%.3f|%.3f|%.3f|%s",
-        speaker_id, voice->speed_scale, voice->pitch_scale,
-        voice->intonation_scale, voice->volume_scale, clean_text);
+    snprintf(key_buf, sizeof(key_buf), "%d|%.3f|%.3f|%.3f|%.3f|%s", speaker_id, voice->speed_scale, voice->pitch_scale,
+             voice->intonation_scale, voice->volume_scale, clean_text);
     h = fnv1a_32(key_buf, strlen(key_buf));
     snprintf(out_wav_path, out_size, "aivis_cache\\%08lX.wav", h);
 
@@ -435,21 +437,21 @@ static int prepare_aivis_wav(const NamedVoice* voice,
     free(u8str);
 
     snprintf(cmd, sizeof(cmd),
-        "powershell -NoProfile -Command \""
-        "$wc = New-Object System.Net.WebClient; "
-        "$wc.Encoding = [System.Text.Encoding]::UTF8; "
-        "$t = [System.IO.File]::ReadAllText('%s', [System.Text.Encoding]::UTF8); "
-        "$et = [System.Uri]::EscapeDataString($t); "
-        "$json = $wc.UploadString('http://127.0.0.1:10101/audio_query?speaker=%d&text=' + $et, 'POST', ''); "
-        "$q = $json | ConvertFrom-Json; "
-        "$q.speedScale = %.3f; $q.pitchScale = %.3f; $q.intonationScale = %.3f; $q.volumeScale = %.3f; "
-        "$body = $q | ConvertTo-Json -Depth 10 -Compress; "
-        "$wc.Headers['Content-Type'] = 'application/json; charset=utf-8'; "
-        "$wav = $wc.UploadData('http://127.0.0.1:10101/synthesis?speaker=%d', 'POST', [System.Text.Encoding]::UTF8.GetBytes($body)); "
-        "[System.IO.File]::WriteAllBytes('%s', $wav)\" >nul 2>nul",
-        txt_path, speaker_id,
-        voice->speed_scale, voice->pitch_scale, voice->intonation_scale, voice->volume_scale,
-        speaker_id, out_wav_path);
+             "powershell -NoProfile -Command \""
+             "$wc = New-Object System.Net.WebClient; "
+             "$wc.Encoding = [System.Text.Encoding]::UTF8; "
+             "$t = [System.IO.File]::ReadAllText('%s', [System.Text.Encoding]::UTF8); "
+             "$et = [System.Uri]::EscapeDataString($t); "
+             "$json = $wc.UploadString('http://127.0.0.1:10101/audio_query?speaker=%d&text=' + $et, 'POST', ''); "
+             "$q = $json | ConvertFrom-Json; "
+             "$q.speedScale = %.3f; $q.pitchScale = %.3f; $q.intonationScale = %.3f; $q.volumeScale = %.3f; "
+             "$body = $q | ConvertTo-Json -Depth 10 -Compress; "
+             "$wc.Headers['Content-Type'] = 'application/json; charset=utf-8'; "
+             "$wav = $wc.UploadData('http://127.0.0.1:10101/synthesis?speaker=%d', 'POST', "
+             "[System.Text.Encoding]::UTF8.GetBytes($body)); "
+             "[System.IO.File]::WriteAllBytes('%s', $wav)\" >nul 2>nul",
+             txt_path, speaker_id, voice->speed_scale, voice->pitch_scale, voice->intonation_scale, voice->volume_scale,
+             speaker_id, out_wav_path);
 
     if (system(cmd) != 0) {
         return -1;
@@ -465,17 +467,14 @@ static void emit_one_char(const unsigned char** pp) {
     if (((*p >= 0x81 && *p <= 0x9F) || (*p >= 0xE0 && *p <= 0xFC)) && p[1] != '\0') {
         putchar(*p++);
         putchar(*p++);
-    }
-    else {
+    } else {
         putchar(*p++);
     }
     *pp = p;
 }
 
-static void play_and_typewriter_sync(const char* text,
-    char wav_paths[][MAX_PATH],
-    int wav_count,
-    int trailing_newline) {
+static void play_and_typewriter_sync(const char* text, char wav_paths[][MAX_PATH], int wav_count,
+                                     int trailing_newline) {
     const unsigned char* p = (const unsigned char*)text;
     DWORD now;
     DWORD next_char_tick = 0;
@@ -507,8 +506,7 @@ static void play_and_typewriter_sync(const char* text,
         }
         fflush(stdout);
         next_char_tick = GetTickCount() + 100;
-    }
-    else if (!text_done) {
+    } else if (!text_done) {
         text_started = 1;
         emit_one_char(&p);
         if (*p == '\0') {
@@ -576,8 +574,7 @@ static void play_and_typewriter_sync(const char* text,
                 fflush(stdout);
             }
         }
-    }
-    else {
+    } else {
         fflush(stdout);
     }
 }
@@ -590,11 +587,8 @@ static void append_part(char parts[][256], int* count, const char* text) {
     (*count)++;
 }
 
-static void echof_voice_ex(const char* voice_name,
-    const char* format,
-    va_list args,
-    int wait_for_input,
-    int trailing_newline) {
+static void echof_voice_ex(const char* voice_name, const char* format, va_list args, int wait_for_input,
+                           int trailing_newline) {
     const NamedVoice* voice;
     char buffer[1024];
     char parts[16][256];
@@ -638,7 +632,8 @@ static void echof_voice_ex(const char* voice_name,
         }
         if (pct > p) {
             size_t len = (size_t)(pct - p);
-            if (len >= 256) len = 255;
+            if (len >= 256)
+                len = 255;
             memcpy(parts[part_count], p, len);
             parts[part_count][len] = '\0';
             part_count++;
@@ -646,19 +641,16 @@ static void echof_voice_ex(const char* voice_name,
         if (pct[1] == '%') {
             append_part(parts, &part_count, "%");
             p = pct + 2;
-        }
-        else if (pct[1] == 's') {
+        } else if (pct[1] == 's') {
             const char* s = va_arg(args_copy, const char*);
             append_part(parts, &part_count, s != NULL ? s : "");
             p = pct + 2;
-        }
-        else if (pct[1] == 'd' || pct[1] == 'i') {
+        } else if (pct[1] == 'd' || pct[1] == 'i') {
             char num[32];
             snprintf(num, sizeof(num), "%d", va_arg(args_copy, int));
             append_part(parts, &part_count, num);
             p = pct + 2;
-        }
-        else {
+        } else {
             part_count = 0;
             append_part(parts, &part_count, buffer);
             break;
@@ -671,8 +663,7 @@ static void echof_voice_ex(const char* voice_name,
         if (rc >= 1) {
             wav_count++;
             any_ok = 1;
-        }
-        else if (rc == 0) {
+        } else if (rc == 0) {
             any_ok = 1;
         }
     }
@@ -740,8 +731,7 @@ void echof_voice_parts(const char* voice_name, int part_count, ...) {
             if (rc >= 1) {
                 wav_count++;
                 any_ok = 1;
-            }
-            else if (rc == 0) {
+            } else if (rc == 0) {
                 any_ok = 1;
             }
         }
@@ -801,7 +791,7 @@ void play_bgm(const char* filename) {
 }
 #define SE_CHANNEL_COUNT 16
 
-static int se_open[SE_CHANNEL_COUNT] = { 0 };
+static int se_open[SE_CHANNEL_COUNT] = {0};
 static int se_next_channel = 0;
 
 static int is_wav_file(const char* filename) {
@@ -889,8 +879,7 @@ void play_se(const char* filename) {
 
     if (is_wav_file(audio_path)) {
         sprintf(command, "open \"%s\" type waveaudio alias %s", audio_path, alias);
-    }
-    else {
+    } else {
         sprintf(command, "open \"%s\" type mpegvideo alias %s", audio_path, alias);
     }
 
@@ -950,7 +939,7 @@ void cls(void) {
     HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
     CONSOLE_SCREEN_BUFFER_INFO info;
     DWORD written;
-    COORD origin = { 0, 0 };
+    COORD origin = {0, 0};
 
     if (GetConsoleScreenBufferInfo(output, &info)) {
         DWORD cells = (DWORD)info.dwSize.X * (DWORD)info.dwSize.Y;
@@ -1003,8 +992,7 @@ int seek_level(void) {
         ap = atk_min + (atk_max - atk_min) * pow(ratio, p);
         if (current_weapon_id > 0) {
             change(current_weapon_id);
-        }
-        else {
+        } else {
             sum_ap = ap;
         }
 
@@ -1102,8 +1090,7 @@ static int save_to_file(const char* path, int is_open_map, const char* map_name)
     int map_x = 0;
     int map_y = 0;
 
-    if (is_open_map == 1 && map_name != NULL && map_name[0] != '\0' &&
-        get_current_map_position(&map_x, &map_y) != 0) {
+    if (is_open_map == 1 && map_name != NULL && map_name[0] != '\0' && get_current_map_position(&map_x, &map_y) != 0) {
         log_error("SAVE", "failed to get current map position");
         return -1;
     }
@@ -1140,8 +1127,7 @@ static int save_to_file(const char* path, int is_open_map, const char* map_name)
         fprintf(fp, "%d\n", is_open_map);
         fputs_string((char*)map_name, fp);
         fprintf(fp, "%d %d\n", map_x, map_y);
-    }
-    else {
+    } else {
         fprintf(fp, "0\n");
     }
 
@@ -1275,8 +1261,7 @@ int auto_save(int is_open_map, const char* map_name) {
     for (seq = 0; seq < 100; seq++) {
         if (seq == 0) {
             path_length = snprintf(path, sizeof(path), "save_data%sautosave_%s.log", SAVE_DIRECTORY_SEPARATOR, str);
-        }
-        else {
+        } else {
             path_length =
                 snprintf(path, sizeof(path), "save_data%sautosave_%s_%02d.log", SAVE_DIRECTORY_SEPARATOR, str, seq);
         }
@@ -1492,7 +1477,7 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
         printf("\n==================================================\n");
         printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
         printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n", player_rest_hp, player_max_hp, player_rest_mp,
-            player_max_mp, sum_ap);
+               player_max_mp, sum_ap);
         printf("  所持金: %d G   難易度: %d\n", money, level_of_story);
         if (is_open_map == 1 && map_name[0] != '\0') {
             get_map_display_name(map_name, map_name, sizeof(map_name));
@@ -1504,8 +1489,7 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
             if (scanf(" %c", &confirm) != 1) {
                 wait_for_input_line();
                 confirm = 'n';
-            }
-            else {
+            } else {
                 wait_for_input_line();
             }
         } while (confirm != 'y' && confirm != 'Y' && confirm != 'n' && confirm != 'N');
