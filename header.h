@@ -10,6 +10,16 @@
 #include <string.h>
 #include <time.h>
 
+#ifndef va_copy
+  #ifdef __va_copy
+    #define va_copy(dest, src) __va_copy(dest, src)
+  #elif defined(_va_copy)
+    #define va_copy(dest, src) _va_copy(dest, src)
+  #else
+    #define va_copy(dest, src) ((dest) = (src))
+  #endif
+#endif
+
 #if defined(__unix__) || defined(__APPLE__)
 #include <iconv.h>
 #endif

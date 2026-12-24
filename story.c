@@ -118,7 +118,7 @@ void prologue(void) {
 int story_1(void) {
     cls();
     echof_voice_parts("母", 2, "おはよう！", call_name);
-    echof_voice("母", "ついに旅立つ日が来たわね。これはこの村の人全員からの気持ちよ。");
+    echof_voice("母", "「ついに旅立つ日が来たわね。これはこの村の人全員からの気持ちよ。」");
     play_se("get_item.mp3");
     echof_voice_parts("ナレーション", 3, "\n", "300G", "を受け取りました");
     money += 300;
@@ -126,8 +126,11 @@ int story_1(void) {
     play_se("get_item.mp3");
     echof_voice_parts("ナレーション", 3, "\n", "木の棒", "を受け取りました。");
     can_weapon[1] = 1;
-    echof("木の棒は装備品です。装備してみましょう");
-    change(0);
+    echof("木の棒は装備品です。");
+    do {
+        echof_voice("母", "「木の棒を装備してごらん？」");
+        change(0);
+    }while (current_weapon_id != 1);
     play_se("get_item.mp3");
     echof_voice_parts("ナレーション", 2, "お母さんのお守り", "を受け取りました");
     echof_voice("母", "\nただのお守りだけどきっとあなたを守ってくれるはずよ。");

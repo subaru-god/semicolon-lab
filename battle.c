@@ -651,7 +651,7 @@ int battle(int e_id) {
     e_rest_hp = e_hp;
 
     cls();
-    echof("==================== \n %s が現れた!\n==================== \n\n", enemy.name);
+    echof("======================= \n %s が現れた!\n======================= \n\n", enemy.name);
 
     while (e_rest_hp > 0 && player_rest_hp > 0) {
         cls();
@@ -701,10 +701,10 @@ int battle(int e_id) {
             damage = (int)((sum_ap * rnd2 / 100.0f) * p_buff.atk_rate);
 
             if (rnd1 >= 78) {
-                printf("\nクリティカル攻撃！！\n");
+                echof("\nクリティカル攻撃！！\n");
                 damage *= 2;
             } else {
-                printf("\n通常攻撃！\n");
+                echof("\n通常攻撃！\n");
             }
 
             {
@@ -712,7 +712,7 @@ int battle(int e_id) {
                 if (load_weapon_effect(current_weapon_id, &wep) && strlen(wep.effective_target) > 0 &&
                     strstr(enemy.name, wep.effective_target) != NULL) {
                     damage = (int)(damage * wep.effective_rate);
-                    printf("【特効発動！】");
+                    echof("【特効発動！】");
                 }
             }
 

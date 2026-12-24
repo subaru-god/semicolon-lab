@@ -359,7 +359,7 @@ int main(int argc, char* argv[]) {
         int loaded_map_x = 0;
         int loaded_map_y = 0;
         int loaded_ok = 0;
-        echof_skip("セーブデータを読み込みますか？");
+        echof_skip("\n\n\nセーブデータを読み込みますか？");
         printf("y/n: ");
         scanf(" %c", &user_select);
         wait_for_input_line();
