@@ -73,21 +73,22 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
     }
 
     sprintf(command_buffer,
-            "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
-            "\"Add-Type -AssemblyName System.Speech; "
-            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-            "$s.Rate = 3; $s.Volume = 100; $s.Speak('%s');\"",
-            clean_buffer);
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
+        "\"Add-Type -AssemblyName System.Speech; "
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        "$s.Rate = 3; $s.Volume = 100; $s.Speak('%s');\"",
+        clean_buffer);
 
     memset(&startup_info, 0, sizeof(startup_info));
     startup_info.cb = sizeof(startup_info);
     memset(&process_info, 0, sizeof(process_info));
 
     if (CreateProcessA(NULL, command_buffer, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &startup_info,
-                       &process_info)) {
+        &process_info)) {
         echof_process = process_info.hProcess;
         CloseHandle(process_info.hThread);
-    } else {
+    }
+    else {
         log_error("AUDIO", "failed to start speech command: error %lu", GetLastError());
     }
 
@@ -108,7 +109,11 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
 
 #define ECHOF_NARRATION_VOICE "ナレーション"
 
-static void echof_voice_v(const char* voice_name, const char* format, va_list args);
+static void echof_voice_ex(const char* voice_name,
+    const char* format,
+    va_list args,
+    int wait_for_input,
+    int trailing_newline);
 
 void echof(const char* format, ...) {
     va_list args;
@@ -118,14 +123,19 @@ void echof(const char* format, ...) {
     }
 
     va_start(args, format);
-    echof_voice_v(ECHOF_NARRATION_VOICE, format, args);
+    echof_voice_ex(ECHOF_NARRATION_VOICE, format, args, 1, 1);
     va_end(args);
 }
 
 void echof_skip(const char* format, ...) {
     va_list args;
+
+    if (format == NULL) {
+        return;
+    }
+
     va_start(args, format);
-    echof_v(format, args, 0);
+    echof_voice_ex(ECHOF_NARRATION_VOICE, format, args, 0, 0);
     va_end(args);
 }
 
@@ -158,12 +168,12 @@ static NamedVoice* find_named_voice(const char* voice_name) {
 }
 
 void register_named_voice_ex(const char* name,
-                             const char* model_name,
-                             const char* style_name,
-                             double speed_scale,
-                             double pitch_scale,
-                             double intonation_scale,
-                             double volume_scale) {
+    const char* model_name,
+    const char* style_name,
+    double speed_scale,
+    double pitch_scale,
+    double intonation_scale,
+    double volume_scale) {
     NamedVoice* voice;
 
     if (name == NULL || model_name == NULL || style_name == NULL) {
@@ -230,16 +240,20 @@ static int lookup_aivis_speaker_id(const char* model_name, const char* style_nam
         if (strcmp(style_name, "おちつき") == 0) return 888753763;
         if (strcmp(style_name, "からかい") == 0) return 888753764;
         if (strcmp(style_name, "せつなめ") == 0) return 888753765;
-    } else if (strcmp(model_name, "ろてじん") == 0) {
+    }
+    else if (strcmp(model_name, "ろてじん") == 0) {
         if (strcmp(style_name, "ノーマル") == 0) return 391794336;
-    } else if (strcmp(model_name, "コハク") == 0) {
+    }
+    else if (strcmp(model_name, "コハク") == 0) {
         if (strcmp(style_name, "ノーマル") == 0) return 1878365376;
         if (strcmp(style_name, "あまあま") == 0) return 1878365377;
         if (strcmp(style_name, "せつなめ") == 0) return 1878365378;
         if (strcmp(style_name, "ねむたい") == 0) return 1878365379;
-    } else if (strcmp(model_name, "花音") == 0) {
+    }
+    else if (strcmp(model_name, "花音") == 0) {
         if (strcmp(style_name, "ノーマル") == 0) return 1325133120;
-    } else if (strcmp(model_name, "阿井田 茂") == 0) {
+    }
+    else if (strcmp(model_name, "阿井田 茂") == 0) {
         if (strcmp(style_name, "ノーマル") == 0) return 1310138976;
         if (strcmp(style_name, "Calm") == 0) return 1310138977;
         if (strcmp(style_name, "Far") == 0) return 1310138978;
@@ -300,7 +314,7 @@ static int ensure_aivis_engine_running(void) {
         snprintf(cmd_line, sizeof(cmd_line), "\"%s\"", full_exe);
 
         if (!CreateProcessA(full_exe, cmd_line, NULL, NULL, FALSE,
-                            CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, NULL, full_dir, &si, &pi)) {
+            CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, NULL, full_dir, &si, &pi)) {
             fprintf(stderr, "[AUDIO] CreateProcessA failed (err=%lu)\n", GetLastError());
             return 0;
         }
@@ -333,28 +347,6 @@ static int ensure_aivis_engine_running(void) {
 
 static int g_voice_interrupted = 0;
 
-static void play_wav_interruptible(const char* wav_path) {
-    if (g_voice_interrupted) {
-        return;
-    }
-    if (!PlaySoundA(wav_path, NULL, SND_FILENAME | SND_ASYNC)) {
-        return;
-    }
-    /* SND_ASYNC + SND_NOSTOP を使って再生中か確認しつつ Enter で中断 */
-    Sleep(15);
-    while (PlaySoundA(NULL, NULL, SND_NOSTOP) == 0) {
-        if (KBHIT()) {
-            int ch = GETCH();
-            if (ch == '\r' || ch == '\n') {
-                PlaySoundA(NULL, NULL, 0);
-                g_voice_interrupted = 1;
-                return;
-            }
-        }
-        Sleep(15);
-    }
-}
-
 static unsigned long fnv1a_32(const char* data, size_t len) {
     unsigned long h = 2166136261UL;
     size_t i;
@@ -365,11 +357,13 @@ static unsigned long fnv1a_32(const char* data, size_t len) {
     return h;
 }
 
-static int synthesize_and_play_aivis(const NamedVoice* voice, const char* text) {
+static int prepare_aivis_wav(const NamedVoice* voice,
+    const char* text,
+    char* out_wav_path,
+    size_t out_size) {
     int speaker_id;
     char clean_text[1024];
     char key_buf[1280];
-    char wav_path[MAX_PATH];
     char cmd[4096];
     const char* txt_path = "aivis_cache\\current.txt";
     FILE* fp;
@@ -400,14 +394,13 @@ static int synthesize_and_play_aivis(const NamedVoice* voice, const char* text) 
     CreateDirectoryA("aivis_cache", NULL);
 
     snprintf(key_buf, sizeof(key_buf), "%d|%.3f|%.3f|%.3f|%.3f|%s",
-             speaker_id, voice->speed_scale, voice->pitch_scale,
-             voice->intonation_scale, voice->volume_scale, clean_text);
+        speaker_id, voice->speed_scale, voice->pitch_scale,
+        voice->intonation_scale, voice->volume_scale, clean_text);
     h = fnv1a_32(key_buf, strlen(key_buf));
-    snprintf(wav_path, sizeof(wav_path), "aivis_cache\\%08lX.wav", h);
+    snprintf(out_wav_path, out_size, "aivis_cache\\%08lX.wav", h);
 
-    if (GetFileAttributesA(wav_path) != INVALID_FILE_ATTRIBUTES) {
-        play_wav_interruptible(wav_path);
-        return 0;
+    if (GetFileAttributesA(out_wav_path) != INVALID_FILE_ATTRIBUTES) {
+        return 1;
     }
 
     if (!ensure_aivis_engine_running()) {
@@ -442,30 +435,151 @@ static int synthesize_and_play_aivis(const NamedVoice* voice, const char* text) 
     free(u8str);
 
     snprintf(cmd, sizeof(cmd),
-             "powershell -NoProfile -Command \""
-             "$wc = New-Object System.Net.WebClient; "
-             "$wc.Encoding = [System.Text.Encoding]::UTF8; "
-             "$t = [System.IO.File]::ReadAllText('%s', [System.Text.Encoding]::UTF8); "
-             "$et = [System.Uri]::EscapeDataString($t); "
-             "$json = $wc.UploadString('http://127.0.0.1:10101/audio_query?speaker=%d&text=' + $et, 'POST', ''); "
-             "$q = $json | ConvertFrom-Json; "
-             "$q.speedScale = %.3f; $q.pitchScale = %.3f; $q.intonationScale = %.3f; $q.volumeScale = %.3f; "
-             "$body = $q | ConvertTo-Json -Depth 10 -Compress; "
-             "$wc.Headers['Content-Type'] = 'application/json; charset=utf-8'; "
-             "$wav = $wc.UploadData('http://127.0.0.1:10101/synthesis?speaker=%d', 'POST', [System.Text.Encoding]::UTF8.GetBytes($body)); "
-             "[System.IO.File]::WriteAllBytes('%s', $wav)\" >nul 2>nul",
-             txt_path, speaker_id,
-             voice->speed_scale, voice->pitch_scale, voice->intonation_scale, voice->volume_scale,
-             speaker_id, wav_path);
+        "powershell -NoProfile -Command \""
+        "$wc = New-Object System.Net.WebClient; "
+        "$wc.Encoding = [System.Text.Encoding]::UTF8; "
+        "$t = [System.IO.File]::ReadAllText('%s', [System.Text.Encoding]::UTF8); "
+        "$et = [System.Uri]::EscapeDataString($t); "
+        "$json = $wc.UploadString('http://127.0.0.1:10101/audio_query?speaker=%d&text=' + $et, 'POST', ''); "
+        "$q = $json | ConvertFrom-Json; "
+        "$q.speedScale = %.3f; $q.pitchScale = %.3f; $q.intonationScale = %.3f; $q.volumeScale = %.3f; "
+        "$body = $q | ConvertTo-Json -Depth 10 -Compress; "
+        "$wc.Headers['Content-Type'] = 'application/json; charset=utf-8'; "
+        "$wav = $wc.UploadData('http://127.0.0.1:10101/synthesis?speaker=%d', 'POST', [System.Text.Encoding]::UTF8.GetBytes($body)); "
+        "[System.IO.File]::WriteAllBytes('%s', $wav)\" >nul 2>nul",
+        txt_path, speaker_id,
+        voice->speed_scale, voice->pitch_scale, voice->intonation_scale, voice->volume_scale,
+        speaker_id, out_wav_path);
 
     if (system(cmd) != 0) {
         return -1;
     }
-    if (GetFileAttributesA(wav_path) == INVALID_FILE_ATTRIBUTES) {
+    if (GetFileAttributesA(out_wav_path) == INVALID_FILE_ATTRIBUTES) {
         return -1;
     }
-    play_wav_interruptible(wav_path);
-    return 0;
+    return 1;
+}
+
+static void emit_one_char(const unsigned char** pp) {
+    const unsigned char* p = *pp;
+    if (((*p >= 0x81 && *p <= 0x9F) || (*p >= 0xE0 && *p <= 0xFC)) && p[1] != '\0') {
+        putchar(*p++);
+        putchar(*p++);
+    }
+    else {
+        putchar(*p++);
+    }
+    *pp = p;
+}
+
+static void play_and_typewriter_sync(const char* text,
+    char wav_paths[][MAX_PATH],
+    int wav_count,
+    int trailing_newline) {
+    const unsigned char* p = (const unsigned char*)text;
+    DWORD now;
+    DWORD next_char_tick = 0;
+    DWORD cur_wav_play_tick = 0;
+    int cur_wav = 0;
+    int wav_playing = 0;
+    int text_started = 0;
+    int text_done = (p == NULL || *p == '\0');
+    int skip_text = 0;
+    size_t blen;
+
+    g_voice_interrupted = 0;
+
+    while (cur_wav < wav_count) {
+        if (PlaySoundA(wav_paths[cur_wav], NULL, SND_FILENAME | SND_ASYNC)) {
+            wav_playing = 1;
+            cur_wav_play_tick = GetTickCount();
+            cur_wav++;
+            break;
+        }
+        cur_wav++;
+    }
+
+    if (!text_done && wav_playing) {
+        text_started = 1;
+        emit_one_char(&p);
+        if (*p == '\0') {
+            text_done = 1;
+        }
+        fflush(stdout);
+        next_char_tick = GetTickCount() + 100;
+    }
+    else if (!text_done) {
+        text_started = 1;
+        emit_one_char(&p);
+        if (*p == '\0') {
+            text_done = 1;
+        }
+        fflush(stdout);
+        next_char_tick = GetTickCount() + 100;
+    }
+
+    while (!text_done || wav_playing) {
+        now = GetTickCount();
+
+        if (KBHIT()) {
+            int ch = GETCH();
+            if (ch == '\r' || ch == '\n') {
+                if (wav_playing) {
+                    PlaySoundA(NULL, NULL, 0);
+                    wav_playing = 0;
+                }
+                g_voice_interrupted = 1;
+                skip_text = 1;
+                text_started = 1;
+            }
+        }
+
+        if (!text_done && text_started && (skip_text || (LONG)(now - next_char_tick) >= 0)) {
+            do {
+                emit_one_char(&p);
+                if (*p == '\0') {
+                    text_done = 1;
+                    break;
+                }
+            } while (skip_text);
+            fflush(stdout);
+            next_char_tick = now + 100;
+        }
+
+        if (wav_playing && (now - cur_wav_play_tick) >= 15) {
+            if (PlaySoundA(NULL, NULL, SND_NOSTOP) != 0) {
+                wav_playing = 0;
+                while (cur_wav < wav_count) {
+                    if (PlaySoundA(wav_paths[cur_wav], NULL, SND_FILENAME | SND_ASYNC)) {
+                        wav_playing = 1;
+                        cur_wav_play_tick = GetTickCount();
+                        cur_wav++;
+                        break;
+                    }
+                    cur_wav++;
+                }
+            }
+        }
+
+        if (!text_done || wav_playing) {
+            Sleep(15);
+        }
+    }
+
+    if (trailing_newline) {
+        putchar('\n');
+        fflush(stdout);
+        if (text != NULL) {
+            blen = strlen(text);
+            if (blen == 0 || text[blen - 1] != '\n') {
+                putchar('\n');
+                fflush(stdout);
+            }
+        }
+    }
+    else {
+        fflush(stdout);
+    }
 }
 
 static void append_part(char parts[][256], int* count, const char* text) {
@@ -476,43 +590,25 @@ static void append_part(char parts[][256], int* count, const char* text) {
     (*count)++;
 }
 
-static void print_text_typewriter(const char* s) {
-    const unsigned char* p = (const unsigned char*)s;
-    int skip_all = 0;
-    Sleep(1500);
-
-    if (s == NULL) {
-        return;
-    }
-    while (*p != '\0') {
-        if (!skip_all && KBHIT()) {
-            int ch = GETCH();
-            if (ch == '\r' || ch == '\n') {
-                skip_all = 1;
-            }
-        }
-        if (((*p >= 0x81 && *p <= 0x9F) || (*p >= 0xE0 && *p <= 0xFC)) && p[1] != '\0') {
-            putchar(*p++);
-            putchar(*p++);
-        } else {
-            putchar(*p++);
-        }
-        fflush(stdout);
-        if (!skip_all) {
-            Sleep(100);
-        }
-    }
-}
-
-static void echof_voice_v(const char* voice_name, const char* format, va_list args) {
+static void echof_voice_ex(const char* voice_name,
+    const char* format,
+    va_list args,
+    int wait_for_input,
+    int trailing_newline) {
     const NamedVoice* voice;
     char buffer[1024];
     char parts[16][256];
+    char wav_paths[16][MAX_PATH];
     int part_count = 0;
+    int wav_count = 0;
     const char* p;
     va_list args_copy;
     int any_ok = 0;
     int i;
+
+    if (automatic_test_mode) {
+        wait_for_input = 0;
+    }
 
     if (voice_name == NULL || format == NULL) {
         log_error("AUDIO", "echof_voice received a null argument");
@@ -523,7 +619,7 @@ static void echof_voice_v(const char* voice_name, const char* format, va_list ar
     if (voice == NULL) {
         log_error("AUDIO", "named voice not found: %s", voice_name);
         va_copy(args_copy, args);
-        echof_v(format, args_copy, 1);
+        echof_v(format, args_copy, wait_for_input);
         va_end(args_copy);
         return;
     }
@@ -531,17 +627,6 @@ static void echof_voice_v(const char* voice_name, const char* format, va_list ar
     va_copy(args_copy, args);
     vsnprintf(buffer, sizeof(buffer), format, args_copy);
     va_end(args_copy);
-    g_voice_interrupted = 0;
-    print_text_typewriter(buffer);
-    putchar('\n');
-    fflush(stdout);
-    {
-        size_t blen = strlen(buffer);
-        if (blen == 0 || buffer[blen - 1] != '\n') {
-            putchar('\n');
-            fflush(stdout);
-        }
-    }
 
     va_copy(args_copy, args);
     p = format;
@@ -561,16 +646,19 @@ static void echof_voice_v(const char* voice_name, const char* format, va_list ar
         if (pct[1] == '%') {
             append_part(parts, &part_count, "%");
             p = pct + 2;
-        } else if (pct[1] == 's') {
+        }
+        else if (pct[1] == 's') {
             const char* s = va_arg(args_copy, const char*);
             append_part(parts, &part_count, s != NULL ? s : "");
             p = pct + 2;
-        } else if (pct[1] == 'd' || pct[1] == 'i') {
+        }
+        else if (pct[1] == 'd' || pct[1] == 'i') {
             char num[32];
             snprintf(num, sizeof(num), "%d", va_arg(args_copy, int));
             append_part(parts, &part_count, num);
             p = pct + 2;
-        } else {
+        }
+        else {
             part_count = 0;
             append_part(parts, &part_count, buffer);
             break;
@@ -579,12 +667,19 @@ static void echof_voice_v(const char* voice_name, const char* format, va_list ar
     va_end(args_copy);
 
     for (i = 0; i < part_count; i++) {
-        if (synthesize_and_play_aivis(voice, parts[i]) == 0) {
+        int rc = prepare_aivis_wav(voice, parts[i], wav_paths[wav_count], sizeof(wav_paths[wav_count]));
+        if (rc >= 1) {
+            wav_count++;
+            any_ok = 1;
+        }
+        else if (rc == 0) {
             any_ok = 1;
         }
     }
+
     if (any_ok) {
-        if (!g_voice_interrupted) {
+        play_and_typewriter_sync(buffer, wav_paths, wav_count, trailing_newline);
+        if (wait_for_input && !g_voice_interrupted) {
             wait_for_input_line();
         }
         PlaySoundA(NULL, NULL, 0);
@@ -592,7 +687,7 @@ static void echof_voice_v(const char* voice_name, const char* format, va_list ar
     }
 
     va_copy(args_copy, args);
-    echof_v(format, args_copy, 1);
+    echof_v(format, args_copy, wait_for_input);
     va_end(args_copy);
 }
 
@@ -600,13 +695,16 @@ void echof_voice(const char* voice_name, const char* format, ...) {
     va_list args;
 
     va_start(args, format);
-    echof_voice_v(voice_name, format, args);
+    echof_voice_ex(voice_name, format, args, 1, 1);
     va_end(args);
 }
 
 void echof_voice_parts(const char* voice_name, int part_count, ...) {
     const NamedVoice* voice;
     const char* parts[16];
+    char buffer[1024] = "";
+    char wav_paths[16][MAX_PATH];
+    int wav_count = 0;
     va_list args;
     int i;
     int any_ok = 0;
@@ -627,32 +725,38 @@ void echof_voice_parts(const char* voice_name, int part_count, ...) {
     for (i = 0; i < part_count; i++) {
         const char* p = va_arg(args, const char*);
         parts[i] = (p != NULL) ? p : "";
-        print_text_typewriter(parts[i]);
+        strncat(buffer, parts[i], sizeof(buffer) - strlen(buffer) - 1);
     }
     va_end(args);
-    putchar('\n');
-    fflush(stdout);
 
-    g_voice_interrupted = 0;
     if (voice != NULL) {
         for (i = 0; i < part_count; i++) {
-            if (g_voice_interrupted) break;
+            int rc;
             if (parts[i][0] == '\0') {
+                any_ok = 1;
                 continue;
             }
-            if (synthesize_and_play_aivis(voice, parts[i]) == 0) {
+            rc = prepare_aivis_wav(voice, parts[i], wav_paths[wav_count], sizeof(wav_paths[wav_count]));
+            if (rc >= 1) {
+                wav_count++;
+                any_ok = 1;
+            }
+            else if (rc == 0) {
                 any_ok = 1;
             }
         }
     }
 
     if (any_ok) {
+        play_and_typewriter_sync(buffer, wav_paths, wav_count, 1);
         if (!g_voice_interrupted) {
             wait_for_input_line();
         }
         PlaySoundA(NULL, NULL, 0);
         return;
     }
+
+    printf("%s\n", buffer);
     wait_for_input_line();
 }
 
@@ -697,7 +801,7 @@ void play_bgm(const char* filename) {
 }
 #define SE_CHANNEL_COUNT 16
 
-static int se_open[SE_CHANNEL_COUNT] = {0};
+static int se_open[SE_CHANNEL_COUNT] = { 0 };
 static int se_next_channel = 0;
 
 static int is_wav_file(const char* filename) {
@@ -785,7 +889,8 @@ void play_se(const char* filename) {
 
     if (is_wav_file(audio_path)) {
         sprintf(command, "open \"%s\" type waveaudio alias %s", audio_path, alias);
-    } else {
+    }
+    else {
         sprintf(command, "open \"%s\" type mpegvideo alias %s", audio_path, alias);
     }
 
@@ -845,7 +950,7 @@ void cls(void) {
     HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
     CONSOLE_SCREEN_BUFFER_INFO info;
     DWORD written;
-    COORD origin = {0, 0};
+    COORD origin = { 0, 0 };
 
     if (GetConsoleScreenBufferInfo(output, &info)) {
         DWORD cells = (DWORD)info.dwSize.X * (DWORD)info.dwSize.Y;
@@ -898,7 +1003,8 @@ int seek_level(void) {
         ap = atk_min + (atk_max - atk_min) * pow(ratio, p);
         if (current_weapon_id > 0) {
             change(current_weapon_id);
-        } else {
+        }
+        else {
             sum_ap = ap;
         }
 
@@ -1034,7 +1140,8 @@ static int save_to_file(const char* path, int is_open_map, const char* map_name)
         fprintf(fp, "%d\n", is_open_map);
         fputs_string((char*)map_name, fp);
         fprintf(fp, "%d %d\n", map_x, map_y);
-    } else {
+    }
+    else {
         fprintf(fp, "0\n");
     }
 
@@ -1168,7 +1275,8 @@ int auto_save(int is_open_map, const char* map_name) {
     for (seq = 0; seq < 100; seq++) {
         if (seq == 0) {
             path_length = snprintf(path, sizeof(path), "save_data%sautosave_%s.log", SAVE_DIRECTORY_SEPARATOR, str);
-        } else {
+        }
+        else {
             path_length =
                 snprintf(path, sizeof(path), "save_data%sautosave_%s_%02d.log", SAVE_DIRECTORY_SEPARATOR, str, seq);
         }
@@ -1306,7 +1414,7 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
 
     echof_skip("読み込むセーブファイルを選択してください:\n");
     for (i = 0; i < file_count; i++) {
-        echof_skip("%lu: %s\n", (unsigned long)(i + 1), filenames[i]);
+        printf("%lu: %s\n", (unsigned long)(i + 1), filenames[i]);
     }
     echof_skip("番号を入力してください: ");
     if (scanf("%u", &selection) != 1 || selection == 0 || selection > file_count) {
@@ -1384,7 +1492,7 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
         printf("\n==================================================\n");
         printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
         printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n", player_rest_hp, player_max_hp, player_rest_mp,
-               player_max_mp, sum_ap);
+            player_max_mp, sum_ap);
         printf("  所持金: %d G   難易度: %d\n", money, level_of_story);
         if (is_open_map == 1 && map_name[0] != '\0') {
             get_map_display_name(map_name, map_name, sizeof(map_name));
@@ -1396,7 +1504,8 @@ int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map
             if (scanf(" %c", &confirm) != 1) {
                 wait_for_input_line();
                 confirm = 'n';
-            } else {
+            }
+            else {
                 wait_for_input_line();
             }
         } while (confirm != 'y' && confirm != 'Y' && confirm != 'n' && confirm != 'N');

@@ -359,9 +359,10 @@ int main(int argc, char* argv[]) {
         int loaded_map_x = 0;
         int loaded_map_y = 0;
         int loaded_ok = 0;
-        echof_skip("\n\n\nセーブデータを読み込みますか？");
-        printf("y/n: ");
-        scanf(" %c", &user_select);
+        printf("\r\033[2K");
+        fflush(stdout);
+        echof_skip("セーブデータを読み込みますか？ y/n: ");
+        scanf("%c", &user_select);
         wait_for_input_line();
         if (user_select == 'y' || user_select == 'Y') {
             if (load_with_map(loaded_map, sizeof(loaded_map), &loaded_open_map, &loaded_map_x, &loaded_map_y) == 0) {

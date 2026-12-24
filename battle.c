@@ -651,7 +651,7 @@ int battle(int e_id) {
     e_rest_hp = e_hp;
 
     cls();
-    echof("======================= \n %s ‚ªŒ»‚ê‚½!\n======================= \n\n", enemy.name);
+    echof_voice_parts("ƒiƒŒ[ƒVƒ‡ƒ“", 4, "======================= \n ", "%s", "‚ªŒ»‚ê‚½!\n", "======================= \n ", enemy.name);
 
     while (e_rest_hp > 0 && player_rest_hp > 0) {
         cls();
