@@ -8,6 +8,7 @@ x64/
 *.tds
 *.o
 *.exe
+*.bak
 
 # 例外（AivisSpeech-Engine/run.exe は除外しない）
 !AivisSpeech-Engine/run.exe
