@@ -148,6 +148,7 @@
     <ClCompile Include="main.c" />
     <ClCompile Include="map.c" />
     <ClCompile Include="quest.c" />
+    <ClCompile Include="save.c" />
     <ClCompile Include="shop.c" />
     <ClCompile Include="story.c" />
     <ClCompile Include="sys.c" />

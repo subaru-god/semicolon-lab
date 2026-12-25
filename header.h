@@ -411,5 +411,7 @@ typedef struct {
 int load_enemy_exp(int target_id);
 int load_enemy_info(int target_id, EnemyData* out_enemy);
 void set_cursor_visible(int visible);
+const char* v_int(int val);
+const char* v_float(double val);
 
 #endif /* SEMICOLON_LAB_HEADER_H */

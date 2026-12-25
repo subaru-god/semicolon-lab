@@ -1,5 +1,5 @@
 @echo off
-setlocal EnableExtensions
+setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 
 if not defined BCC32 (
@@ -31,7 +31,7 @@ goto MENU
 
 :COMPILE_SELECTED
 set "SOURCES="
-set /p "SOURCES=Enter C file(s), separated by spaces (for example: main.c sys.c): "
+set /p "SOURCES=Enter C file(s), separated by spaces (for example: main.c sys.c save.c): "
 if not defined SOURCES goto MENU
 set "FAILED=0"
 for %%F in (%SOURCES%) do call :COMPILE_ONE "%%~F"
@@ -43,8 +43,7 @@ if "%FAILED%"=="1" (
 goto PAUSE_MENU
 
 :COMPILE_ALL
-set "FAILED=0"
-for %%F in (battle.c change.c main.c map.c quest.c shop.c story.c sys.c) do call :COMPILE_ONE "%%F"
+call :COMPILE_ALL_SOURCES
 if "%FAILED%"=="1" (
 	echo Compilation failed.
 	goto PAUSE_MENU
@@ -53,8 +52,7 @@ echo Compilation completed.
 goto PAUSE_MENU
 
 :BUILD_ALL
-set "FAILED=0"
-for %%F in (battle.c change.c main.c map.c quest.c shop.c story.c sys.c) do call :COMPILE_ONE "%%F"
+call :COMPILE_ALL_SOURCES
 if "%FAILED%"=="1" (
 	echo Compilation failed. Linking was skipped.
 	goto PAUSE_MENU
@@ -63,14 +61,21 @@ call :LINK_OBJECTS
 goto PAUSE_MENU
 
 :LINK_ALL
-for %%F in (battle.obj change.obj main.obj map.obj quest.obj shop.obj story.obj sys.obj) do (
-	if not exist "%%F" (
-		echo Missing %%F. Compile the source files first.
-		goto PAUSE_MENU
-	)
-)
 call :LINK_OBJECTS
 goto PAUSE_MENU
+
+:COMPILE_ALL_SOURCES
+set "FAILED=0"
+set "FOUND_C=0"
+for %%F in (*.c) do (
+	set "FOUND_C=1"
+	call :COMPILE_ONE "%%~fF"
+)
+if "%FOUND_C%"=="0" (
+	echo No .c files found in root directory.
+	set "FAILED=1"
+)
+exit /b 0
 
 :COMPILE_ONE
 set "SOURCE=%~1"
@@ -86,8 +91,18 @@ if errorlevel 1 set "FAILED=1"
 exit /b 0
 
 :LINK_OBJECTS
-echo Linking main.exe...
-"%BCC32%" -emain.exe battle.obj change.obj main.obj map.obj quest.obj shop.obj story.obj sys.obj winmm.lib
+set "OBJ_LIST="
+set "OBJ_COUNT=0"
+for %%F in (*.obj) do (
+	set /a OBJ_COUNT+=1
+	set "OBJ_LIST=!OBJ_LIST! "%%~fF""
+)
+if "%OBJ_COUNT%"=="0" (
+	echo No .obj files found in root directory. Compile the source files first.
+	exit /b 1
+)
+echo Linking main.exe (%OBJ_COUNT% object file(s^)^)...
+"%BCC32%" -emain.exe!OBJ_LIST! winmm.lib
 if errorlevel 1 (
 	echo Linking failed.
 ) else (

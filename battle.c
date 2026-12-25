@@ -285,7 +285,7 @@ static int load_weapon_effect(int weapon_id, WeaponEffectData* out_wep) {
 int load_enemy_info(int target_id, EnemyData* out_enemy) {
     FILE* fp = open_csv_file("敵.csv");
     char line[512];
-    char* fields[17];
+    char* fields[17] = {0};
     int i;
     if (!fp)
         return 0;
@@ -425,19 +425,19 @@ static void apply_buff(BuffStatus* buff, int parent_id, float rate, int turns, c
     case 9:
         buff->atk_rate = rate;
         buff->atk_turns = turns;
-        echof_voice_parts("ナレーション", 6, entity_name, "の攻撃力が ", rate, " 倍に上がった！(", turns, "ターン持続)\n");
+        echof_voice_parts("ナレーション", 6, entity_name, "の攻撃力が ", v_float(rate), " 倍に上がった！(", v_int(turns), "ターン持続)\n");
         break;
     case 11:
         buff->atk_rate = rate;
         buff->atk_turns = turns;
         buff->def_rate = rate;
         buff->def_turns = turns;
-        echof_voice_parts("ナレーション", 6, entity_name, "の攻撃力と防御力が ", rate, " 倍に上がった！(", turns, "ターン持続)\n");
+        echof_voice_parts("ナレーション", 6, entity_name, "の攻撃力と防御力が ", v_float(rate), " 倍に上がった！(", v_int(turns), "ターン持続)\n");
         break;
     case 12:
         buff->mag_rate = rate;
         buff->mag_turns = turns;
-        echof_voice_parts("ナレーション", 6, entity_name, "の魔法効果が ", rate, " 倍に上がった！(", turns, "ターン持続)\n");
+        echof_voice_parts("ナレーション", 6, entity_name, "の魔法効果が ", v_float(rate), " 倍に上がった！(", v_int(turns), "ターン持続)\n");
         break;
     }
 }
@@ -445,7 +445,7 @@ static void apply_buff(BuffStatus* buff, int parent_id, float rate, int turns, c
 /* 引数: HP/MPのポインタ、敵の名前と属性、プレイヤーと敵の強化状態 */
 static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_rest_mp, int enemy_element_id,
                               BuffStatus* p_buff, BuffStatus* e_buff) {
-    SkillData learned_skills[100];
+    SkillData learned_skills[100] = {0};
     WeaponEffectData wep;
     int count = 0, i, choice, damage, random_number;
     float mult = 1.0f;
@@ -524,7 +524,7 @@ static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_re
 
 /* 引数: player_rest_mp = 現在MP、max_mp = 最大MP */
 static int select_item_phase_battle(int* player_rest_mp, int max_mp) {
-    ItemData items[100];
+    ItemData items[100] = {0};
     int count = 0, i, choice;
 
     for (i = 1; i < 1000; i++) {
@@ -568,7 +568,7 @@ static int select_item_phase_battle(int* player_rest_mp, int max_mp) {
             *player_rest_mp = max_mp;
     }
 
-    echof_voice_parts("ナレーション", 7, "\n", items[choice].name, " を使用した！ (HP:", items[choice].hp_heal, " / MP:", items[choice].mp_heal, " 回復)\n");
+    echof_voice_parts("ナレーション", 7, "\n", items[choice].name, " を使用した！ (HP:", v_int(items[choice].hp_heal), " / MP:", v_int(items[choice].mp_heal), " 回復)\n");
     can_item[items[choice].id]--;
     return 1;
 }
@@ -601,7 +601,7 @@ static void enemy_turn_action(const EnemyData* enemy, BuffStatus* e_buff, BuffSt
             if (p_buff->def_rate > 1.0f)
                 damage = (int)(damage / p_buff->def_rate);
 
-            echof_voice_parts("ナレーション", 8, enemy->name, "は ", e_skill.name, " を放った！ ", name, "は ", damage, " のダメージを受けた！\n");
+            echof_voice_parts("ナレーション", 8, enemy->name, "は ", e_skill.name, " を放った！ ", name, "は ", v_int(damage), " のダメージを受けた！\n");
             player_rest_hp -= damage;
         }
     } else {
@@ -612,7 +612,7 @@ static void enemy_turn_action(const EnemyData* enemy, BuffStatus* e_buff, BuffSt
             damage = 1;
         if (p_buff->def_rate > 1.0f)
             damage = (int)(damage / p_buff->def_rate);
-        echof_voice_parts("ナレーション", 6, enemy->name, "の攻撃！ ", name, "は ", damage, " のダメージを受けた！\n");
+        echof_voice_parts("ナレーション", 6, enemy->name, "の攻撃！ ", name, "は ", v_int(damage), " のダメージを受けた！\n");
         player_rest_hp -= damage;
     }
 }
@@ -714,7 +714,7 @@ int battle(int e_id) {
             if (e_buff.def_rate > 1.0f)
                 damage = (int)(damage / e_buff.def_rate);
 
-            echof_voice_parts("ナレーション", 4, enemy.name, "に", damage, "ダメージを与えた！\n");
+            echof_voice_parts("ナレーション", 4, enemy.name, "に", v_int(damage), "ダメージを与えた！\n");
             e_rest_hp -= damage;
             turn_acted = 1;
             break;
@@ -754,7 +754,7 @@ int battle(int e_id) {
         echof_voice_parts("ナレーション", 3, "\n", enemy.name, "を倒した！勝利！\n");
         player_exp += enemy.exp;
         money += enemy.gold;
-        echof_voice_parts("ナレーション", 5, "経験値 ", enemy.exp, " と ", enemy.gold, " G を獲得！\n");
+        echof_voice_parts("ナレーション", 5, "経験値 ", v_int(enemy.exp), " と ", v_int(enemy.gold), " G を獲得！\n");
         check_quest_kill(e_id);
         seek_level();
         auto_save(is_currently_in_map, current_active_map);
@@ -765,7 +765,7 @@ int battle(int e_id) {
         cls();
         echof("ゲームオーバーになりました。");
         cache = (int)money / 3;
-        echof_voice_parts("ナレーション", 5, "所持金が ", money, "G から ", cache, "G になった。");
+        echof_voice_parts("ナレーション", 5, "所持金が ", v_int(money), "G から ", v_int(cache), "G になった。");
         money = cache;
         echof("トピック：レベル上げをしてまた挑んでみよう。");
         cls();

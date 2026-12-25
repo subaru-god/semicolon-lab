@@ -1,5 +1,6 @@
 #include "header.h"
 
+/* save.cへ以降したため確認のためコメント化
 #ifdef _WIN32
 #include <direct.h>
 #include <io.h>
@@ -13,11 +14,42 @@
 #endif
 
 #define SAVE_ARRAY_SIZE 1000
+*/
 
 // 合成音声を流す関数 (getchar()がある)
 #ifdef _WIN32
 static HANDLE echof_process = NULL;
+
+#ifndef INVALID_FILE_ATTRIBUTES
+#define INVALID_FILE_ATTRIBUTES ((DWORD)-1)
 #endif
+
+#ifndef JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+#define JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE 0x00002000
+#endif
+#endif
+
+#include <stdio.h>
+
+/* 整数(int)を文字列に変換して返す（1回の呼び出しで16個まで安全） */
+const char* v_int(int val) {
+    static char bufs[16][32];
+    static int idx = 0;
+    char* p = bufs[idx];
+    idx = (idx + 1) % 16;
+    sprintf(p, "%d", val);
+    return p;
+}
+
+/* 小数(double / float)を文字列に変換して返す */
+const char* v_float(double val) {
+    static char bufs[16][32];
+    static int idx = 0;
+    char* p = bufs[idx];
+    idx = (idx + 1) % 16;
+    sprintf(p, "%.1f", val);
+    return p;
+}
 
 void wait_for_input_line(void) {
     int input;
@@ -30,7 +62,7 @@ void wait_for_input_line(void) {
 static void echof_v(const char* format, va_list args, int wait_for_input) {
 #ifdef _WIN32
     char text_buffer[1024];
-    char clean_buffer[2048];
+    char clean_buffer[2048] = { 0 };
     char command_buffer[4096];
     STARTUPINFOA startup_info;
     PROCESS_INFORMATION process_info;
@@ -58,11 +90,6 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
     clean_buffer[j] = '\0';
 
     // 3. 既存のPowerShell音声再生プロセスを終了（音声の上書き）
-    /* Avoid killing all PowerShell processes; it adds startup latency. */
-
-    // 4. PowerShellを呼び出して読み上げ（-Command
-    // ではなくスクリプトブロック渡しで文字化け・途切りを防止）
-    // 話速($s.Rate) と 音量($s.Volume) を設定する例
     if (echof_process != NULL) {
         process_state = 0;
         if (GetExitCodeProcess(echof_process, &process_state) && process_state == STILL_ACTIVE) {
@@ -72,22 +99,24 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
         echof_process = NULL;
     }
 
+    // 4. PowerShellを呼び出して読み上げ（フォールバック用 System.Speech）
     sprintf(command_buffer,
-            "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
-            "\"Add-Type -AssemblyName System.Speech; "
-            "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-            "$s.Rate = 3; $s.Volume = 100; $s.Speak('%s');\"",
-            clean_buffer);
+        "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
+        "\"Add-Type -AssemblyName System.Speech; "
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        "$s.Rate = 3; $s.Volume = 100; $s.Speak('%s');\"",
+        clean_buffer);
 
     memset(&startup_info, 0, sizeof(startup_info));
     startup_info.cb = sizeof(startup_info);
     memset(&process_info, 0, sizeof(process_info));
 
     if (CreateProcessA(NULL, command_buffer, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL, NULL, &startup_info,
-                       &process_info)) {
+        &process_info)) {
         echof_process = process_info.hProcess;
         CloseHandle(process_info.hThread);
-    } else {
+    }
+    else {
         log_error("AUDIO", "failed to start speech command: error %lu", GetLastError());
     }
 
@@ -109,7 +138,7 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
 #define ECHOF_NARRATION_VOICE "ナレーション"
 
 static void echof_voice_ex(const char* voice_name, const char* format, va_list args, int wait_for_input,
-                           int trailing_newline);
+    int trailing_newline);
 
 void echof(const char* format, ...) {
     va_list args;
@@ -164,7 +193,7 @@ static NamedVoice* find_named_voice(const char* voice_name) {
 }
 
 void register_named_voice_ex(const char* name, const char* model_name, const char* style_name, double speed_scale,
-                             double pitch_scale, double intonation_scale, double volume_scale) {
+    double pitch_scale, double intonation_scale, double volume_scale) {
     NamedVoice* voice;
 
     if (name == NULL || model_name == NULL || style_name == NULL) {
@@ -195,6 +224,7 @@ void register_named_voice(const char* name, const char* model_name, const char* 
 }
 
 static int ensure_aivis_engine_running(void);
+static int aivis_engine_ready(void);
 
 void init_story_voices(void) {
     // 人物名 音声モデル名 音声スタイル 話速 音程 抑揚 音量
@@ -210,6 +240,7 @@ void init_story_voices(void) {
 }
 
 static HANDLE g_aivis_engine_proc = NULL;
+static HANDLE g_aivis_job = NULL;
 static int g_aivis_atexit_registered = 0;
 
 static void cleanup_aivis_engine(void) {
@@ -218,62 +249,36 @@ static void cleanup_aivis_engine(void) {
         CloseHandle(g_aivis_engine_proc);
         g_aivis_engine_proc = NULL;
     }
+    if (g_aivis_job != NULL) {
+        CloseHandle(g_aivis_job);
+        g_aivis_job = NULL;
+    }
 }
 
-static int lookup_aivis_speaker_id(const char* model_name, const char* style_name) {
-    if (model_name == NULL || style_name == NULL) {
-        return -1;
-    }
-    if (strcmp(model_name, "まお") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0)
-            return 888753760;
-        if (strcmp(style_name, "ふつー") == 0)
-            return 888753761;
-        if (strcmp(style_name, "あまあま") == 0)
-            return 888753762;
-        if (strcmp(style_name, "おちつき") == 0)
-            return 888753763;
-        if (strcmp(style_name, "からかい") == 0)
-            return 888753764;
-        if (strcmp(style_name, "せつなめ") == 0)
-            return 888753765;
-    } else if (strcmp(model_name, "ろてじん") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0)
-            return 391794336;
-    } else if (strcmp(model_name, "コハク") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0)
-            return 1878365376;
-        if (strcmp(style_name, "あまあま") == 0)
-            return 1878365377;
-        if (strcmp(style_name, "せつなめ") == 0)
-            return 1878365378;
-        if (strcmp(style_name, "ねむたい") == 0)
-            return 1878365379;
-    } else if (strcmp(model_name, "花音") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0)
-            return 1325133120;
-    } else if (strcmp(model_name, "阿井田 茂") == 0) {
-        if (strcmp(style_name, "ノーマル") == 0)
-            return 1310138976;
-        if (strcmp(style_name, "Calm") == 0)
-            return 1310138977;
-        if (strcmp(style_name, "Far") == 0)
-            return 1310138978;
-        if (strcmp(style_name, "Heavy") == 0)
-            return 1310138979;
-        if (strcmp(style_name, "Mid") == 0)
-            return 1310138980;
-        if (strcmp(style_name, "Shout") == 0)
-            return 1310138981;
-        if (strcmp(style_name, "Surprise") == 0)
-            return 1310138982;
-    }
-    return -1;
-}
+static void attach_process_to_kill_job(HANDLE proc) {
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION info;
 
-static int aivis_engine_ready(void) {
-    int rc = system("curl.exe -s -f --max-time 1 http://127.0.0.1:10101/version >nul 2>nul");
-    return rc == 0;
+    if (proc == NULL) {
+        return;
+    }
+    if (g_aivis_job == NULL) {
+        g_aivis_job = CreateJobObjectA(NULL, NULL);
+        if (g_aivis_job == NULL) {
+            fprintf(stderr, "[AUDIO] CreateJobObjectA failed (err=%lu)\n", GetLastError());
+            return;
+        }
+        ZeroMemory(&info, sizeof(info));
+        info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+        if (!SetInformationJobObject(g_aivis_job, JobObjectExtendedLimitInformation, &info, sizeof(info))) {
+            fprintf(stderr, "[AUDIO] SetInformationJobObject failed (err=%lu)\n", GetLastError());
+            CloseHandle(g_aivis_job);
+            g_aivis_job = NULL;
+            return;
+        }
+    }
+    if (!AssignProcessToJobObject(g_aivis_job, proc)) {
+        fprintf(stderr, "[AUDIO] AssignProcessToJobObject failed (err=%lu)\n", GetLastError());
+    }
 }
 
 static int g_aivis_license_shown = 0;
@@ -296,22 +301,41 @@ static int ensure_aivis_engine_running(void) {
     char full_dir[MAX_PATH];
     char cmd_line[MAX_PATH * 2];
     DWORD start_tick;
+    DWORD wait_res;
+    DWORD exit_code = 0;
 
     print_aivis_license_notice();
     if (aivis_engine_ready()) {
         return 1;
     }
 
+    if (g_aivis_engine_proc != NULL) {
+        if (!GetExitCodeProcess(g_aivis_engine_proc, &exit_code) || exit_code != STILL_ACTIVE) {
+            CloseHandle(g_aivis_engine_proc);
+            g_aivis_engine_proc = NULL;
+        }
+    }
+
     if (g_aivis_engine_proc == NULL) {
+        /* まず相対パスを確認し、見つからなければ固定パスへフォールバック */
         if (GetFullPathNameA("AivisSpeech-Engine\\run.exe", sizeof(full_exe), full_exe, NULL) == 0 ||
             GetFileAttributesA(full_exe) == INVALID_FILE_ATTRIBUTES) {
-            fprintf(stderr, "[AUDIO] AivisSpeech-Engine\\run.exe not found\n");
-            return 0;
+            snprintf(full_exe, sizeof(full_exe),
+                "D:\\codes\\GitHub\\subaru-god\\semicolon-lab\\AivisSpeech-Engine\\run.exe");
+            snprintf(full_dir, sizeof(full_dir),
+                "D:\\codes\\GitHub\\subaru-god\\semicolon-lab\\AivisSpeech-Engine");
+            if (GetFileAttributesA(full_exe) == INVALID_FILE_ATTRIBUTES) {
+                fprintf(stderr, "[AUDIO] AivisSpeech-Engine\\run.exe not found: %s\n", full_exe);
+                return 0;
+            }
         }
-        if (GetFullPathNameA("AivisSpeech-Engine", sizeof(full_dir), full_dir, NULL) == 0) {
-            fprintf(stderr, "[AUDIO] Failed to resolve AivisSpeech-Engine directory\n");
-            return 0;
+        else {
+            if (GetFullPathNameA("AivisSpeech-Engine", sizeof(full_dir), full_dir, NULL) == 0) {
+                fprintf(stderr, "[AUDIO] Failed to resolve AivisSpeech-Engine directory\n");
+                return 0;
+            }
         }
+
         ZeroMemory(&si, sizeof(si));
         si.cb = sizeof(si);
         si.dwFlags = STARTF_USESHOWWINDOW;
@@ -319,13 +343,15 @@ static int ensure_aivis_engine_running(void) {
         ZeroMemory(&pi, sizeof(pi));
         snprintf(cmd_line, sizeof(cmd_line), "\"%s\"", full_exe);
 
-        if (!CreateProcessA(full_exe, cmd_line, NULL, NULL, FALSE, CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, NULL,
-                            full_dir, &si, &pi)) {
+        if (!CreateProcessA(full_exe, cmd_line, NULL, NULL, FALSE,
+            CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
+            NULL, full_dir, &si, &pi)) {
             fprintf(stderr, "[AUDIO] CreateProcessA failed (err=%lu)\n", GetLastError());
             return 0;
         }
         CloseHandle(pi.hThread);
         g_aivis_engine_proc = pi.hProcess;
+        attach_process_to_kill_job(g_aivis_engine_proc);
         if (!g_aivis_atexit_registered) {
             atexit(cleanup_aivis_engine);
             g_aivis_atexit_registered = 1;
@@ -333,14 +359,84 @@ static int ensure_aivis_engine_running(void) {
     }
 
     start_tick = GetTickCount();
-    while (GetTickCount() - start_tick < 60000) {
+    while (GetTickCount() - start_tick < 180000) {
+        wait_res = WaitForSingleObject(g_aivis_engine_proc, 500);
+        if (wait_res == WAIT_OBJECT_0) {
+            if (!GetExitCodeProcess(g_aivis_engine_proc, &exit_code)) {
+                exit_code = 0;
+            }
+            fprintf(stderr, "[AUDIO] AivisSpeech-Engine exited unexpectedly (code=%lu)\n",
+                (unsigned long)exit_code);
+            CloseHandle(g_aivis_engine_proc);
+            g_aivis_engine_proc = NULL;
+            return 0;
+        }
         if (aivis_engine_ready()) {
             return 1;
         }
-        Sleep(500);
     }
     fprintf(stderr, "[AUDIO] Timed out waiting for AivisSpeech-Engine (127.0.0.1:10101)\n");
     return 0;
+}
+
+static int lookup_aivis_speaker_id(const char* model_name, const char* style_name) {
+    if (model_name == NULL || style_name == NULL) {
+        return -1;
+    }
+    if (strcmp(model_name, "まお") == 0) {
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 888753760;
+        if (strcmp(style_name, "ふつー") == 0)
+            return 888753761;
+        if (strcmp(style_name, "あまあま") == 0)
+            return 888753762;
+        if (strcmp(style_name, "おちつき") == 0)
+            return 888753763;
+        if (strcmp(style_name, "からかい") == 0)
+            return 888753764;
+        if (strcmp(style_name, "せつなめ") == 0)
+            return 888753765;
+    }
+    else if (strcmp(model_name, "ろてじん") == 0) {
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 391794336;
+    }
+    else if (strcmp(model_name, "コハク") == 0) {
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 1878365376;
+        if (strcmp(style_name, "あまあま") == 0)
+            return 1878365377;
+        if (strcmp(style_name, "せつなめ") == 0)
+            return 1878365378;
+        if (strcmp(style_name, "ねむたい") == 0)
+            return 1878365379;
+    }
+    else if (strcmp(model_name, "花音") == 0) {
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 1325133120;
+    }
+    else if (strcmp(model_name, "阿井田 茂") == 0) {
+        if (strcmp(style_name, "ノーマル") == 0)
+            return 1310138976;
+        if (strcmp(style_name, "Calm") == 0)
+            return 1310138977;
+        if (strcmp(style_name, "Far") == 0)
+            return 1310138978;
+        if (strcmp(style_name, "Heavy") == 0)
+            return 1310138979;
+        if (strcmp(style_name, "Mid") == 0)
+            return 1310138980;
+        if (strcmp(style_name, "Shout") == 0)
+            return 1310138981;
+        if (strcmp(style_name, "Surprise") == 0)
+            return 1310138982;
+    }
+    return -1;
+}
+
+static int aivis_engine_ready(void) {
+    int rc = system("curl.exe -s -f --max-time 2 http://127.0.0.1:10101/version >nul 2>nul");
+    return rc == 0;
 }
 
 #ifdef _MSC_VER
@@ -363,12 +459,112 @@ static unsigned long fnv1a_32(const char* data, size_t len) {
     return h;
 }
 
+#ifdef _WIN32
+static void erase_loading_chars(int count) {
+    int i;
+    if (count <= 0) {
+        return;
+    }
+    for (i = 0; i < count; i++) {
+        putchar('\b');
+    }
+    for (i = 0; i < count; i++) {
+        putchar(' ');
+    }
+    for (i = 0; i < count; i++) {
+        putchar('\b');
+    }
+    fflush(stdout);
+}
+
+static int run_cmd_with_loading_typewriter(const char* cmd, const char* log_path) {
+    static const char* const loading_seq[] = {
+        "\x93\xc7", /* 読 */
+        "\x82\xdd", /* み */
+        "\x8d\x9e", /* 込 */
+        "\x82\xdd", /* み */
+        "\x92\x86", /* 中 */
+        ".",
+        ".",
+        "."
+    };
+    const int seq_len = (int)(sizeof(loading_seq) / sizeof(loading_seq[0]));
+    char cmdline[8192];
+    SECURITY_ATTRIBUTES sa;
+    HANDLE hLog = INVALID_HANDLE_VALUE;
+    STARTUPINFOA si;
+    PROCESS_INFORMATION pi;
+    DWORD exit_code = 1;
+    BOOL inherit_handles = FALSE;
+    int step = 0;
+    int printed_chars = 0;
+
+    if (cmd == NULL) {
+        return -1;
+    }
+
+    snprintf(cmdline, sizeof(cmdline), "%s", cmd);
+    ZeroMemory(&si, sizeof(si));
+    si.cb = sizeof(si);
+    si.dwFlags = STARTF_USESHOWWINDOW;
+    si.wShowWindow = SW_HIDE;
+    ZeroMemory(&pi, sizeof(pi));
+
+    if (log_path != NULL) {
+        sa.nLength = sizeof(sa);
+        sa.lpSecurityDescriptor = NULL;
+        sa.bInheritHandle = TRUE;
+        hLog = CreateFileA(log_path, GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+            &sa, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (hLog != INVALID_HANDLE_VALUE) {
+            si.dwFlags |= STARTF_USESTDHANDLES;
+            si.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+            si.hStdOutput = hLog;
+            si.hStdError = hLog;
+            inherit_handles = TRUE;
+        }
+    }
+
+    if (!CreateProcessA(NULL, cmdline, NULL, NULL, inherit_handles, CREATE_NO_WINDOW, NULL, NULL, &si, &pi)) {
+        if (hLog != INVALID_HANDLE_VALUE) {
+            CloseHandle(hLog);
+        }
+        return system(cmd);
+    }
+
+    while (WaitForSingleObject(pi.hProcess, 80) == WAIT_TIMEOUT) {
+        if (step == seq_len) {
+            erase_loading_chars(printed_chars);
+            printed_chars = 0;
+            step = 0;
+        }
+        printf("%s", loading_seq[step]);
+        fflush(stdout);
+        printed_chars += (strlen(loading_seq[step]) >= 2 && (unsigned char)loading_seq[step][0] >= 0x80) ? 2 : 1;
+        step++;
+    }
+
+    erase_loading_chars(printed_chars);
+
+    if (!GetExitCodeProcess(pi.hProcess, &exit_code)) {
+        exit_code = 1;
+    }
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    if (hLog != INVALID_HANDLE_VALUE) {
+        CloseHandle(hLog);
+    }
+    return (int)exit_code;
+}
+#endif
+
 static int prepare_aivis_wav(const NamedVoice* voice, const char* text, char* out_wav_path, size_t out_size) {
     int speaker_id;
-    char clean_text[1024];
-    char key_buf[1280];
-    char cmd[4096];
+    char clean_text[1024] = { 0 };
+    char key_buf[1280] = { 0 };
+    char cmd[4096] = { 0 };
     const char* txt_path = "aivis_cache\\current.txt";
+    const char* log_path = "aivis_cache\\ps_err.log";
     FILE* fp;
     size_t i, j;
     int wlen;
@@ -376,6 +572,7 @@ static int prepare_aivis_wav(const NamedVoice* voice, const char* text, char* ou
     wchar_t* wstr;
     char* u8str;
     unsigned long h;
+    int rc;
 
     speaker_id = lookup_aivis_speaker_id(voice->model_name, voice->style_name);
     if (speaker_id < 0) {
@@ -397,7 +594,7 @@ static int prepare_aivis_wav(const NamedVoice* voice, const char* text, char* ou
     CreateDirectoryA("aivis_cache", NULL);
 
     snprintf(key_buf, sizeof(key_buf), "%d|%.3f|%.3f|%.3f|%.3f|%s", speaker_id, voice->speed_scale, voice->pitch_scale,
-             voice->intonation_scale, voice->volume_scale, clean_text);
+        voice->intonation_scale, voice->volume_scale, clean_text);
     h = fnv1a_32(key_buf, strlen(key_buf));
     snprintf(out_wav_path, out_size, "aivis_cache\\%08lX.wav", h);
 
@@ -436,27 +633,36 @@ static int prepare_aivis_wav(const NamedVoice* voice, const char* text, char* ou
     fclose(fp);
     free(u8str);
 
+    /* シェルリダイレクト(>nul 2>nul)や不正なtry/catchを除去し、CreateProcessAの標準ハンドルでログ取得 */
     snprintf(cmd, sizeof(cmd),
-             "powershell -NoProfile -Command \""
-             "$wc = New-Object System.Net.WebClient; "
-             "$wc.Encoding = [System.Text.Encoding]::UTF8; "
-             "$t = [System.IO.File]::ReadAllText('%s', [System.Text.Encoding]::UTF8); "
-             "$et = [System.Uri]::EscapeDataString($t); "
-             "$json = $wc.UploadString('http://127.0.0.1:10101/audio_query?speaker=%d&text=' + $et, 'POST', ''); "
-             "$q = $json | ConvertFrom-Json; "
-             "$q.speedScale = %.3f; $q.pitchScale = %.3f; $q.intonationScale = %.3f; $q.volumeScale = %.3f; "
-             "$body = $q | ConvertTo-Json -Depth 10 -Compress; "
-             "$wc.Headers['Content-Type'] = 'application/json; charset=utf-8'; "
-             "$wav = $wc.UploadData('http://127.0.0.1:10101/synthesis?speaker=%d', 'POST', "
-             "[System.Text.Encoding]::UTF8.GetBytes($body)); "
-             "[System.IO.File]::WriteAllBytes('%s', $wav)\" >nul 2>nul",
-             txt_path, speaker_id, voice->speed_scale, voice->pitch_scale, voice->intonation_scale, voice->volume_scale,
-             speaker_id, out_wav_path);
+        "powershell -NoProfile -Command \""
+        "$ErrorActionPreference = 'Stop'; "
+        "$wc = New-Object System.Net.WebClient; "
+        "$wc.Encoding = [System.Text.Encoding]::UTF8; "
+        "$t = [System.IO.File]::ReadAllText('%s', [System.Text.Encoding]::UTF8); "
+        "$et = [System.Uri]::EscapeDataString($t); "
+        "$json = $wc.UploadString('http://127.0.0.1:10101/audio_query?speaker=%d&text=' + $et, 'POST', ''); "
+        "$q = $json | ConvertFrom-Json; "
+        "$q.speedScale = %.3f; $q.pitchScale = %.3f; $q.intonationScale = %.3f; $q.volumeScale = %.3f; "
+        "$body = $q | ConvertTo-Json -Depth 10 -Compress; "
+        "$wc.Headers['Content-Type'] = 'application/json; charset=utf-8'; "
+        "$wav = $wc.UploadData('http://127.0.0.1:10101/synthesis?speaker=%d', 'POST', "
+        "[System.Text.Encoding]::UTF8.GetBytes($body)); "
+        "[System.IO.File]::WriteAllBytes('%s', $wav)\"",
+        txt_path, speaker_id, voice->speed_scale, voice->pitch_scale, voice->intonation_scale, voice->volume_scale,
+        speaker_id, out_wav_path);
 
-    if (system(cmd) != 0) {
+#ifdef _WIN32
+    rc = run_cmd_with_loading_typewriter(cmd, log_path);
+#else
+    rc = system(cmd);
+#endif
+    if (rc != 0) {
+        log_error("AUDIO", "Aivis synthesis failed (rc=%d), see %s", rc, log_path);
         return -1;
     }
     if (GetFileAttributesA(out_wav_path) == INVALID_FILE_ATTRIBUTES) {
+        log_error("AUDIO", "Aivis wav not created: %s", out_wav_path);
         return -1;
     }
     return 1;
@@ -467,14 +673,15 @@ static void emit_one_char(const unsigned char** pp) {
     if (((*p >= 0x81 && *p <= 0x9F) || (*p >= 0xE0 && *p <= 0xFC)) && p[1] != '\0') {
         putchar(*p++);
         putchar(*p++);
-    } else {
+    }
+    else {
         putchar(*p++);
     }
     *pp = p;
 }
 
 static void play_and_typewriter_sync(const char* text, char wav_paths[][MAX_PATH], int wav_count,
-                                     int trailing_newline) {
+    int trailing_newline) {
     const unsigned char* p = (const unsigned char*)text;
     DWORD now;
     DWORD next_char_tick = 0;
@@ -498,15 +705,7 @@ static void play_and_typewriter_sync(const char* text, char wav_paths[][MAX_PATH
         cur_wav++;
     }
 
-    if (!text_done && wav_playing) {
-        text_started = 1;
-        emit_one_char(&p);
-        if (*p == '\0') {
-            text_done = 1;
-        }
-        fflush(stdout);
-        next_char_tick = GetTickCount() + 100;
-    } else if (!text_done) {
+    if (!text_done) {
         text_started = 1;
         emit_one_char(&p);
         if (*p == '\0') {
@@ -522,13 +721,18 @@ static void play_and_typewriter_sync(const char* text, char wav_paths[][MAX_PATH
         if (KBHIT()) {
             int ch = GETCH();
             if (ch == '\r' || ch == '\n') {
-                if (wav_playing) {
+                if (!text_done && !skip_text) {
+                    /* 1回目のEnter: テキストを最後まで一気に出し、音声はそのまま再生を続ける */
+                    skip_text = 1;
+                    text_started = 1;
+                    g_voice_interrupted = 1;
+                }
+                else if (wav_playing) {
+                    /* 音声再生中（全文表示後または1回目スキップ後）のEnter: 音声を止めて次へ */
                     PlaySoundA(NULL, NULL, 0);
                     wav_playing = 0;
+                    g_voice_interrupted = 1;
                 }
-                g_voice_interrupted = 1;
-                skip_text = 1;
-                text_started = 1;
             }
         }
 
@@ -574,7 +778,8 @@ static void play_and_typewriter_sync(const char* text, char wav_paths[][MAX_PATH
                 fflush(stdout);
             }
         }
-    } else {
+    }
+    else {
         fflush(stdout);
     }
 }
@@ -588,11 +793,11 @@ static void append_part(char parts[][256], int* count, const char* text) {
 }
 
 static void echof_voice_ex(const char* voice_name, const char* format, va_list args, int wait_for_input,
-                           int trailing_newline) {
+    int trailing_newline) {
     const NamedVoice* voice;
-    char buffer[1024];
-    char parts[16][256];
-    char wav_paths[16][MAX_PATH];
+    char buffer[1024] = { 0 };
+    char parts[16][256] = { 0 };
+    char wav_paths[16][MAX_PATH] = { 0 };
     int part_count = 0;
     int wav_count = 0;
     const char* p;
@@ -641,16 +846,19 @@ static void echof_voice_ex(const char* voice_name, const char* format, va_list a
         if (pct[1] == '%') {
             append_part(parts, &part_count, "%");
             p = pct + 2;
-        } else if (pct[1] == 's') {
+        }
+        else if (pct[1] == 's') {
             const char* s = va_arg(args_copy, const char*);
             append_part(parts, &part_count, s != NULL ? s : "");
             p = pct + 2;
-        } else if (pct[1] == 'd' || pct[1] == 'i') {
+        }
+        else if (pct[1] == 'd' || pct[1] == 'i') {
             char num[32];
             snprintf(num, sizeof(num), "%d", va_arg(args_copy, int));
             append_part(parts, &part_count, num);
             p = pct + 2;
-        } else {
+        }
+        else {
             part_count = 0;
             append_part(parts, &part_count, buffer);
             break;
@@ -663,7 +871,8 @@ static void echof_voice_ex(const char* voice_name, const char* format, va_list a
         if (rc >= 1) {
             wav_count++;
             any_ok = 1;
-        } else if (rc == 0) {
+        }
+        else if (rc == 0) {
             any_ok = 1;
         }
     }
@@ -690,12 +899,11 @@ void echof_voice(const char* voice_name, const char* format, ...) {
     va_end(args);
 }
 
-
 void echof_voice_parts(const char* voice_name, int part_count, ...) {
     const NamedVoice* voice;
-    const char* parts[16];
-    char buffer[1024] = "";
-    char wav_paths[16][MAX_PATH];
+    const char* parts[16] = { 0 };
+    char buffer[1024] = { 0 };
+    char wav_paths[16][MAX_PATH] = { 0 };
     int wav_count = 0;
     va_list args;
     int i;
@@ -732,7 +940,8 @@ void echof_voice_parts(const char* voice_name, int part_count, ...) {
             if (rc >= 1) {
                 wav_count++;
                 any_ok = 1;
-            } else if (rc == 0) {
+            }
+            else if (rc == 0) {
                 any_ok = 1;
             }
         }
@@ -790,9 +999,10 @@ void play_bgm(const char* filename) {
     (void)filename;
 #endif
 }
+
 #define SE_CHANNEL_COUNT 16
 
-static int se_open[SE_CHANNEL_COUNT] = {0};
+static int se_open[SE_CHANNEL_COUNT] = { 0 };
 static int se_next_channel = 0;
 
 static int is_wav_file(const char* filename) {
@@ -827,10 +1037,6 @@ void play_se(const char* filename) {
         return;
     }
 
-    /*
-     * 使用可能なチャンネルを探す。
-     * 再生終了済みのSEは、次回再生時に自動的にクローズする。
-     */
     channel = -1;
 
     for (i = 0; i < SE_CHANNEL_COUNT; i++) {
@@ -848,14 +1054,6 @@ void play_se(const char* filename) {
         sprintf(command, "status %s mode", alias);
 
         if (mciSendStringA(command, status, sizeof(status), NULL) != 0 || strcmp(status, "playing") != 0) {
-            if (mciSendStringA(command, status, sizeof(status), NULL) != 0 || strcmp(status, "playing") != 0) {
-                sprintf(command, "close %s", alias);
-                mciSendStringA(command, NULL, 0, NULL);
-
-                se_open[candidate] = 0;
-                channel = candidate;
-                break;
-            }
             sprintf(command, "close %s", alias);
             mciSendStringA(command, NULL, 0, NULL);
 
@@ -865,10 +1063,6 @@ void play_se(const char* filename) {
         }
     }
 
-    /*
-     * すべてのチャンネルが再生中の場合は、新しいSEを再生しない。
-     * SE_CHANNEL_COUNTを増やすと同時再生数を増やせる。
-     */
     if (channel < 0) {
         log_error("AUDIO", "no available SE channel for %s", filename);
         return;
@@ -880,7 +1074,8 @@ void play_se(const char* filename) {
 
     if (is_wav_file(audio_path)) {
         sprintf(command, "open \"%s\" type waveaudio alias %s", audio_path, alias);
-    } else {
+    }
+    else {
         sprintf(command, "open \"%s\" type mpegvideo alias %s", audio_path, alias);
     }
 
@@ -940,7 +1135,7 @@ void cls(void) {
     HANDLE output = GetStdHandle(STD_OUTPUT_HANDLE);
     CONSOLE_SCREEN_BUFFER_INFO info;
     DWORD written;
-    COORD origin = {0, 0};
+    COORD origin = { 0, 0 };
 
     if (GetConsoleScreenBufferInfo(output, &info)) {
         DWORD cells = (DWORD)info.dwSize.X * (DWORD)info.dwSize.Y;
@@ -961,8 +1156,8 @@ int seek_level(void) {
     int atk_min = 5;
     int atk_max = 1000;
     int p = 2; // 累乗成長の指数
-    double ratio;
-    double ratio2;
+    double ratio = 0.0;
+    double ratio2 = 0.0;
 
     int level_progress;
     int old_max_hp;
@@ -980,20 +1175,15 @@ int seek_level(void) {
 
     if (player_level != (int)calculated_level) {
         player_level = (int)calculated_level;
-        echof("レベルが %d に上がった！\n", player_level);
-        // 例 (EXP_A=10, EXP_B=0, EXP_K=3): Lv.2 は累計10、Lv.3 は累計80、
-        // Lv.4 は累計270、Lv.5 は累計640、Lv.10 は累計7,290 EXPで到達。
+        echof_voice_parts("ナレーション", 3, "レベルが", v_int(player_level), "に上がった！\n");
 
-        // 進行度の割合 (0.0 ～ 1.0) を計算 ※doubleにキャストして整数除算を防ぐ
         ratio = (double)(player_level - 1) / (double)(max_level - 1);
 
-        /* 累乗成長式の計算
-         * 攻撃力 = atk_min + (atk_max - atk_min) * (ratio ^ p)
-         */
         ap = atk_min + (atk_max - atk_min) * pow(ratio, p);
         if (current_weapon_id > 0) {
             change(current_weapon_id);
-        } else {
+        }
+        else {
             sum_ap = ap;
         }
 
@@ -1004,506 +1194,19 @@ int seek_level(void) {
         player_max_mp = 50 + 2 * level_progress + level_progress * level_progress / 50;
         hp_increase = player_max_hp - old_max_hp;
         mp_increase = player_max_mp - old_max_mp;
-        echof("HPが+%dで%dになった！MPが+%dで%dになった！\n", hp_increase, player_max_hp, mp_increase, player_max_mp);
+        echof_voice_parts("ナレーション", 9, "HPが+", v_int(hp_increase), "で", v_int(player_max_hp), "になった！MPが+", v_int(mp_increase), "で", v_int(player_max_mp), "になった！\n");
 
         player_rest_mp = player_max_mp;
         player_rest_hp = player_max_hp;
         echof("HPとMPが全回復しました。\n");
     }
 
-    // 小数点以下を切り捨てて整数（レベル）にする
     return (int)calculated_level;
 }
 
 // atk^2 / (atk + def) の計算
 int calc_atk_def(int atk, int def) {
     return atk * atk / (atk + def);
-}
-
-static int write_int_array(FILE* fp, const int values[], size_t count) {
-    size_t i;
-    for (i = 0; i < count; i++) {
-        if (fprintf(fp, "%d%c", values[i], i + 1 == count ? '\n' : ' ') < 0) {
-            return -1;
-        }
-    }
-    return 0;
-}
-
-static int read_int_array(FILE* fp, int values[], size_t count) {
-    char first_value[16];
-    char extra_character;
-    int first_integer;
-    size_t i;
-
-    if (count == 0) {
-        return 0;
-    }
-    if (fscanf(fp, "%15s", first_value) != 1) {
-        return -1;
-    }
-    if (strcmp(first_value, "ALL") == 0) {
-        for (i = 0; i < count; i++) {
-            values[i] = 1;
-        }
-        return 0;
-    }
-    if (sscanf(first_value, "%d%c", &first_integer, &extra_character) != 1) {
-        return -1;
-    }
-    values[0] = first_integer;
-    for (i = 1; i < count; i++) {
-        if (fscanf(fp, "%d", &values[i]) != 1) {
-            return -1;
-        }
-    }
-    return 0;
-}
-
-static int ensure_save_directory(void) {
-#ifdef _WIN32
-    if (GetFileAttributesA("save_data") == (DWORD)-1) {
-        if (create_save_directory("save_data") != 0 && errno != EEXIST) {
-            log_error("SAVE", "failed to create save_data directory (errno=%d)", errno);
-            return -1;
-        }
-    }
-#else
-    if (create_save_directory("save_data") != 0 && errno != EEXIST) {
-        log_error("SAVE", "failed to create save_data directory (errno=%d)", errno);
-        return -1;
-    }
-#endif
-    return 0;
-}
-
-static int save_file_exists(const char* path) {
-#ifdef _WIN32
-    return GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
-#else
-    struct stat file_info;
-    return stat(path, &file_info) == 0;
-#endif
-}
-
-static int save_to_file(const char* path, int is_open_map, const char* map_name) {
-    FILE* fp;
-    int map_x = 0;
-    int map_y = 0;
-
-    if (is_open_map == 1 && map_name != NULL && map_name[0] != '\0' && get_current_map_position(&map_x, &map_y) != 0) {
-        log_error("SAVE", "failed to get current map position");
-        return -1;
-    }
-
-    fp = fopen(path, "w");
-    if (fp == NULL) {
-        return -1;
-    }
-
-    // 保存処理
-    fputs_string(name, fp);
-    fputs_string(call_name, fp);
-    fprintf(fp, "%d\n", level_of_story);
-    fprintf(fp, "%d\n", player_exp);
-    fprintf(fp, "%d\n", player_level);
-    fprintf(fp, "%d\n", money);
-    fprintf(fp, "%d\n", player_max_hp);
-    fprintf(fp, "%d\n", player_rest_hp);
-    fprintf(fp, "%d\n", player_max_mp);
-    fprintf(fp, "%d\n", player_rest_mp);
-    fprintf(fp, "%d\n", ap);
-    fprintf(fp, "%d\n", sum_ap);
-    fprintf(fp, "%d\n", m_ap);
-    fprintf(fp, "%d\n", m_sum_ap);
-    fprintf(fp, "%d\n", current_weapon_id);
-    if (write_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 ||
-        write_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 || write_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
-        fclose(fp);
-        return -1;
-    }
-    fprintf(fp, "%d\n", story_progress[0]);
-
-    if (is_open_map == 1 && map_name != NULL && map_name[0] != '\0') {
-        fprintf(fp, "%d\n", is_open_map);
-        fputs_string((char*)map_name, fp);
-        fprintf(fp, "%d %d\n", map_x, map_y);
-    } else {
-        fprintf(fp, "0\n");
-    }
-
-    fprintf(fp, "STORY_PROGRESS_EXT\n");
-    if (write_int_array(fp, story_progress, 100) != 0 || write_int_array(fp, quest_status, 100) != 0 ||
-        write_int_array(fp, quest_kill_count, 100) != 0) {
-        fclose(fp);
-        return -1;
-    }
-
-    fclose(fp);
-    return 0;
-}
-
-int save(int is_open_map, char map_name[]) {
-    char str[100];
-    char path[256];
-    int path_length;
-    time_t timestamp = time(NULL);
-    struct tm* local_time = localtime(&timestamp);
-    if (local_time == NULL || strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S.log", local_time) == 0) {
-        return -1;
-    }
-    if (ensure_save_directory() != 0) {
-        return -1;
-    }
-    path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, str);
-    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
-        return -1;
-    }
-    return save_to_file(path, is_open_map, map_name);
-}
-
-static int compare_strings_asc(const void* a, const void* b) {
-    const char* sa = *(const char* const*)a;
-    const char* sb = *(const char* const*)b;
-    return strcmp(sa, sb);
-}
-
-static void cleanup_old_autosaves(int max_keep) {
-    char** filenames = NULL;
-    size_t count = 0;
-    size_t capacity = 0;
-    size_t i;
-
-#ifdef _WIN32
-    WIN32_FIND_DATAA find_data;
-    HANDLE search_handle = FindFirstFileA("save_data\\autosave_*.log", &find_data);
-    if (search_handle != INVALID_HANDLE_VALUE) {
-        do {
-            if (!(find_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) {
-                size_t len = strlen(find_data.cFileName) + 1;
-                if (count == capacity) {
-                    size_t new_cap = capacity == 0 ? 16 : capacity * 2;
-                    char** tmp = (char**)realloc(filenames, new_cap * sizeof(*filenames));
-                    if (!tmp)
-                        break;
-                    filenames = tmp;
-                    capacity = new_cap;
-                }
-                filenames[count] = (char*)malloc(len);
-                if (filenames[count]) {
-                    memcpy(filenames[count], find_data.cFileName, len);
-                    count++;
-                }
-            }
-        } while (FindNextFileA(search_handle, &find_data));
-        FindClose(search_handle);
-    }
-#else
-    DIR* directory = opendir("save_data");
-    if (directory != NULL) {
-        struct dirent* entry;
-        while ((entry = readdir(directory)) != NULL) {
-            if (strncmp(entry->d_name, "autosave_", 9) == 0) {
-                size_t nlen = strlen(entry->d_name);
-                if (nlen >= 4 && strcmp(entry->d_name + nlen - 4, ".log") == 0) {
-                    if (count == capacity) {
-                        size_t new_cap = capacity == 0 ? 16 : capacity * 2;
-                        char** tmp = (char**)realloc(filenames, new_cap * sizeof(*filenames));
-                        if (!tmp)
-                            break;
-                        filenames = tmp;
-                        capacity = new_cap;
-                    }
-                    filenames[count] = (char*)malloc(nlen + 1);
-                    if (filenames[count]) {
-                        memcpy(filenames[count], entry->d_name, nlen + 1);
-                        count++;
-                    }
-                }
-            }
-        }
-        closedir(directory);
-    }
-#endif
-
-    if ((int)count > max_keep) {
-        qsort(filenames, count, sizeof(*filenames), compare_strings_asc);
-        for (i = 0; i < count - (size_t)max_keep; i++) {
-            char del_path[256];
-            snprintf(del_path, sizeof(del_path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, filenames[i]);
-            remove(del_path);
-        }
-    }
-    for (i = 0; i < count; i++) {
-        free(filenames[i]);
-    }
-    free(filenames);
-}
-
-int auto_save(int is_open_map, const char* map_name) {
-    char str[100];
-    char path[256];
-    int path_length;
-    int seq = 0;
-    time_t timestamp;
-    struct tm* local_time;
-
-    if (automatic_test_mode)
-        return 0;
-    if (ensure_save_directory() != 0)
-        return -1;
-
-    timestamp = time(NULL);
-    local_time = localtime(&timestamp);
-    if (local_time == NULL || strftime(str, sizeof(str), "%Y.%m.%d.%H.%M.%S", local_time) == 0) {
-        return -1;
-    }
-
-    for (seq = 0; seq < 100; seq++) {
-        if (seq == 0) {
-            path_length = snprintf(path, sizeof(path), "save_data%sautosave_%s.log", SAVE_DIRECTORY_SEPARATOR, str);
-        } else {
-            path_length =
-                snprintf(path, sizeof(path), "save_data%sautosave_%s_%02d.log", SAVE_DIRECTORY_SEPARATOR, str, seq);
-        }
-        if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
-            return -1;
-        }
-        if (!save_file_exists(path)) {
-            break;
-        }
-    }
-
-    if (save_to_file(path, is_open_map, map_name) != 0) {
-        return -1;
-    }
-
-    cleanup_old_autosaves(5);
-    return 0;
-}
-
-static int append_save_filename(char*** filenames, size_t* count, size_t* capacity, const char* filename) {
-    char** resized_filenames;
-    char* filename_copy;
-    size_t filename_length = strlen(filename) + 1;
-
-    if (*count == *capacity) {
-        size_t new_capacity = *capacity == 0 ? 16 : *capacity * 2;
-        resized_filenames = (char**)realloc(*filenames, new_capacity * sizeof(**filenames));
-        if (resized_filenames == NULL) {
-            return -1;
-        }
-        *filenames = resized_filenames;
-        *capacity = new_capacity;
-    }
-
-    filename_copy = (char*)malloc(filename_length);
-    if (filename_copy == NULL) {
-        return -1;
-    }
-    memcpy(filename_copy, filename, filename_length);
-    (*filenames)[(*count)++] = filename_copy;
-    return 0;
-}
-
-static int collect_save_filenames(char*** filenames, size_t* count) {
-    size_t capacity = 0;
-    *filenames = NULL;
-    *count = 0;
-
-#ifdef _WIN32
-    {
-        WIN32_FIND_DATAA find_data;
-        HANDLE search_handle;
-        char search_path[256];
-        int path_length = snprintf(search_path, sizeof(search_path), "save_data%s*.log", SAVE_DIRECTORY_SEPARATOR);
-
-        if (path_length < 0 || (size_t)path_length >= sizeof(search_path)) {
-            return -1;
-        }
-        search_handle = FindFirstFileA(search_path, &find_data);
-        if (search_handle == INVALID_HANDLE_VALUE) {
-            return GetLastError() == ERROR_FILE_NOT_FOUND || GetLastError() == ERROR_PATH_NOT_FOUND ? 0 : -1;
-        }
-        do {
-            if ((find_data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 &&
-                append_save_filename(filenames, count, &capacity, find_data.cFileName) != 0) {
-                FindClose(search_handle);
-                return -1;
-            }
-        } while (FindNextFileA(search_handle, &find_data));
-        FindClose(search_handle);
-    }
-#else
-    {
-        DIR* directory = opendir("save_data");
-        struct dirent* entry;
-
-        if (directory == NULL) {
-            return errno == ENOENT ? 0 : -1;
-        }
-        while ((entry = readdir(directory)) != NULL) {
-            size_t name_length = strlen(entry->d_name);
-            if (name_length >= 4 && strcmp(entry->d_name + name_length - 4, ".log") == 0 &&
-                append_save_filename(filenames, count, &capacity, entry->d_name) != 0) {
-                closedir(directory);
-                return -1;
-            }
-        }
-        closedir(directory);
-    }
-#endif
-    return 0;
-}
-
-static void free_save_filenames(char** filenames, size_t count) {
-    size_t i;
-    for (i = 0; i < count; i++) {
-        free(filenames[i]);
-    }
-    free(filenames);
-}
-
-int load_with_map(char* out_map_name, size_t map_name_size, int* out_is_open_map, int* out_map_x, int* out_map_y) {
-    char** filenames;
-    char path[256];
-    int path_length;
-    size_t file_count;
-    size_t i;
-    unsigned int selection;
-    FILE* fp;
-    int is_open_map = 0;
-    char map_name[128] = "";
-    int map_x = 0;
-    int map_y = 0;
-    char ext_marker[64] = "";
-
-    if (out_map_name != NULL && map_name_size > 0)
-        out_map_name[0] = '\0';
-    if (out_is_open_map != NULL)
-        *out_is_open_map = 0;
-    if (out_map_x != NULL)
-        *out_map_x = 0;
-    if (out_map_y != NULL)
-        *out_map_y = 0;
-
-    if (collect_save_filenames(&filenames, &file_count) != 0) {
-        log_error("SAVE", "failed to list save files");
-        free_save_filenames(filenames, file_count);
-        return -1;
-    }
-    if (file_count == 0) {
-        echof_skip("セーブファイルがありません。\n");
-        free_save_filenames(filenames, file_count);
-        return -1;
-    }
-
-    echof_skip("読み込むセーブファイルを選択してください:\n");
-    for (i = 0; i < file_count; i++) {
-        printf("%lu: %s\n", (unsigned long)(i + 1), filenames[i]);
-    }
-    echof_skip("番号を入力してください: ");
-    if (scanf("%u", &selection) != 1 || selection == 0 || selection > file_count) {
-        wait_for_input_line();
-        free_save_filenames(filenames, file_count);
-        return -1;
-    }
-    wait_for_input_line();
-
-    path_length = snprintf(path, sizeof(path), "save_data%s%s", SAVE_DIRECTORY_SEPARATOR, filenames[selection - 1]);
-    free_save_filenames(filenames, file_count);
-    if (path_length < 0 || (size_t)path_length >= sizeof(path)) {
-        return -1;
-    }
-    fp = fopen(path, "r");
-    if (fp == NULL) {
-        return -1;
-    }
-    // 読み込み処理
-    fgets(name, sizeof(name), fp);
-    name[strcspn(name, "\r\n")] = '\0';
-    fgets(call_name, sizeof(call_name), fp);
-    call_name[strcspn(call_name, "\r\n")] = '\0';
-    fscanf(fp, "%d", &level_of_story);
-    fscanf(fp, "%d", &player_exp);
-    fscanf(fp, "%d", &player_level);
-    fscanf(fp, "%d", &money);
-    fscanf(fp, "%d", &player_max_hp);
-    fscanf(fp, "%d", &player_rest_hp);
-    fscanf(fp, "%d", &player_max_mp);
-    fscanf(fp, "%d", &player_rest_mp);
-    fscanf(fp, "%d", &ap);
-    fscanf(fp, "%d", &sum_ap);
-    fscanf(fp, "%d", &m_ap);
-    fscanf(fp, "%d", &m_sum_ap);
-    fscanf(fp, "%d", &current_weapon_id);
-    if (read_int_array(fp, can_magics, SAVE_ARRAY_SIZE) != 0 || read_int_array(fp, can_weapon, SAVE_ARRAY_SIZE) != 0 ||
-        read_int_array(fp, can_item, SAVE_ARRAY_SIZE) != 0) {
-        fclose(fp);
-        return -1;
-    }
-    fscanf(fp, "%d", &story_progress[0]);
-
-    if (fscanf(fp, "%d", &is_open_map) == 1 && is_open_map == 1) {
-        fscanf(fp, " ");
-        if (fgets(map_name, sizeof(map_name), fp) != NULL) {
-            map_name[strcspn(map_name, "\r\n")] = '\0';
-        }
-        if (fscanf(fp, "%d%d", &map_x, &map_y) != 2) {
-            map_x = -1;
-            map_y = -1;
-        }
-        if (out_map_name != NULL && map_name_size > 0) {
-            strncpy(out_map_name, map_name, map_name_size - 1);
-            out_map_name[map_name_size - 1] = '\0';
-        }
-        if (out_map_x != NULL)
-            *out_map_x = map_x;
-        if (out_map_y != NULL)
-            *out_map_y = map_y;
-    }
-    if (out_is_open_map != NULL)
-        *out_is_open_map = is_open_map;
-
-    if (fscanf(fp, "%63s", ext_marker) == 1 && strcmp(ext_marker, "STORY_PROGRESS_EXT") == 0) {
-        read_int_array(fp, story_progress, 100);
-        read_int_array(fp, quest_status, 100);
-        read_int_array(fp, quest_kill_count, 100);
-    }
-
-    fclose(fp);
-
-    {
-        char confirm = 'n';
-        printf("\n==================================================\n");
-        printf("  勇者: %s (%s)   Lv.%d   EXP: %d\n", name, call_name, player_level, player_exp);
-        printf("  HP: %d / %d   MP: %d / %d   攻撃力: %d\n", player_rest_hp, player_max_hp, player_rest_mp,
-               player_max_mp, sum_ap);
-        printf("  所持金: %d G   難易度: %d\n", money, level_of_story);
-        if (is_open_map == 1 && map_name[0] != '\0') {
-            get_map_display_name(map_name, map_name, sizeof(map_name));
-            printf("  現在地: %s\n", map_name);
-        }
-        printf("==================================================\n");
-        do {
-            printf("このデータをロードしますか？ (y/n): ");
-            if (scanf(" %c", &confirm) != 1) {
-                wait_for_input_line();
-                confirm = 'n';
-            } else {
-                wait_for_input_line();
-            }
-        } while (confirm != 'y' && confirm != 'Y' && confirm != 'n' && confirm != 'N');
-
-        if (confirm != 'y' && confirm != 'Y') {
-            return -1;
-        }
-    }
-    return 0;
-}
-
-int load(void) {
-    return load_with_map(NULL, 0, NULL, NULL, NULL);
 }
 
 void fputs_string(char str[], FILE* fp) {
