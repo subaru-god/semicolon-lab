@@ -288,9 +288,10 @@ static void print_aivis_license_notice(void) {
         return;
     }
     g_aivis_license_shown = 1;
-    printf("AivisSpeech-Engine (LGPL-3.0) / ACML-1.0 / ACML-NC-1.0\n");
+    system(cls);
+    printf("このゲームはAivisSpeech-EngineおよびAivisHubのモデルを使用しております。\n");
     printf("ライセンス詳細は添付のライセンス文書をご確認ください。\n");
-    printf("\n\nゲーム起動中ですしばらくお待ちください...");
+    printf("\n\nゲーム起動中です。しばらくお待ちください...");
     fflush(stdout);
 }
 
