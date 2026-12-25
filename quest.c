@@ -53,6 +53,7 @@
  *                                   : story_progress[idx] が <値> と一致するか判定
  *   IF_RESULT == <値> ... ELSE ... ENDIF
  *                                   : 直前の戦闘結果(result)が <値> と一致するか判定
+ *   IF_ACCEPTED ... ELSE ... ENDIF　: 直前の ASK_ACCEPT で受諾したか判定   
  *   END                             : クエストスクリプトの実行を即座に終了
  *
  * 【文字列内の動的変数展開】
@@ -546,6 +547,7 @@ static int jump_to_else_or_endif(const QuestData* qdata, int current_pc, int sto
 /* クエストの独自プログラム(スクリプト)を実行する仮想マシン */
 static int execute_quest_script(const QuestData* qdata) {
     int pc = 0;
+    int last_ask_accepted = 0; /* 1: 直前のASK_ACCEPTで受諾, 0: 拒否 */
     int quest_id = qdata->id;
 
     while (pc < qdata->script_count) {
@@ -745,30 +747,38 @@ static int execute_quest_script(const QuestData* qdata) {
         } else if (strcmp(raw_line, "HEAL_FULL") == 0) {
             player_rest_hp = player_max_hp;
             player_rest_mp = player_max_mp;
-        } else if (strncmp(raw_line, "ASK_ACCEPT ", 11) == 0) {
-            char buf[1024];
-            char* sep;
+        } else if (strcmp(raw_line, "ASK_ACCEPT") == 0 || strncmp(raw_line, "ASK_ACCEPT ", 11) == 0) {
+            char buf[1024] = "";
+            char* sep = NULL;
             char ans;
-            strncpy(buf, raw_line + 11, sizeof(buf) - 1);
-            buf[sizeof(buf) - 1] = '\0';
-            sep = strchr(buf, '|');
-            if (sep) {
-                *sep = '\0';
-                sep++;
-                while (*sep == ' ')
+
+            last_ask_accepted = 0;
+
+            if (strncmp(raw_line, "ASK_ACCEPT ", 11) == 0) {
+                strncpy(buf, raw_line + 11, sizeof(buf) - 1);
+                buf[sizeof(buf) - 1] = '\0';
+                sep = strchr(buf, '|');
+                if (sep) {
+                    *sep = '\0';
                     sep++;
+                    while (*sep == ' ')
+                        sep++;
+                }
             }
+
             do {
                 printf("このクエストを受けますか？ (y/n):");
                 if (scanf(" %c", &ans) != 1) {
                     wait_for_input_line();
                     ans = 'n';
-                } else {
+                }
+                else {
                     wait_for_input_line();
                 }
             } while (ans != 'y' && ans != 'Y' && ans != 'n' && ans != 'N');
 
             if (ans == 'y' || ans == 'Y') {
+                last_ask_accepted = 1;
                 quest_status[quest_id] = 1;
                 quest_kill_count[quest_id] = 0;
                 if (buf[0] != '\0') {
@@ -776,13 +786,22 @@ static int execute_quest_script(const QuestData* qdata) {
                     expand_quest_variables(qdata, buf, msg, sizeof(msg));
                     echof("%s\n", msg);
                 }
-            } else {
+            }
+            else {
+                last_ask_accepted = 0;
                 if (sep && sep[0] != '\0') {
                     char msg[512];
                     expand_quest_variables(qdata, sep, msg, sizeof(msg));
                     echof("%s\n", msg);
                 }
             }
+        }else if (strcmp(raw_line, "IF_ACCEPTED") == 0) {
+            if (last_ask_accepted) {
+                pc++;
+            } else {
+                pc = jump_to_else_or_endif(qdata, pc, 1) + 1;
+            }
+            continue;
         } else {
             log_error("QUEST", "unknown script command in quest %d: %s", quest_id, raw_line);
         }
