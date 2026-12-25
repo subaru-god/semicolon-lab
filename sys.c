@@ -690,6 +690,7 @@ void echof_voice(const char* voice_name, const char* format, ...) {
     va_end(args);
 }
 
+
 void echof_voice_parts(const char* voice_name, int part_count, ...) {
     const NamedVoice* voice;
     const char* parts[16];

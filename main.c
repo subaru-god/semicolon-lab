@@ -361,7 +361,8 @@ int main(int argc, char* argv[]) {
         int loaded_ok = 0;
         printf("\r\033[2K");
         fflush(stdout);
-        echof_skip("セーブデータを読み込みますか？ y/n: ");
+        echof_skip("セーブデータを読み込みますか？ ");
+        printf(" y/n:");
         scanf("%c", &user_select);
         wait_for_input_line();
         if (user_select == 'y' || user_select == 'Y') {

@@ -406,15 +406,15 @@ static int load_skill_info(int skill_id, SkillData* out_skill) {
 static void update_buff_status(BuffStatus* buff, const char* entity_name) {
     if (buff->atk_turns > 0 && --buff->atk_turns == 0) {
         buff->atk_rate = 1.0f;
-        echof("%s の攻撃力アップ効果が切れた。\n", entity_name);
+        echof_voice_parts("ナレーション", 2, entity_name, "の攻撃力アップ効果が切れた。\n");
     }
     if (buff->def_turns > 0 && --buff->def_turns == 0) {
         buff->def_rate = 1.0f;
-        echof("%s の防御力アップ効果が切れた。\n", entity_name);
+        echof_voice_parts("ナレーション", 2, entity_name, "の防御力アップ効果が切れた。\n");
     }
     if (buff->mag_turns > 0 && --buff->mag_turns == 0) {
         buff->mag_rate = 1.0f;
-        echof("%s の魔法効果アップ効果が切れた。\n", entity_name);
+        echof_voice_parts("ナレーション", 2, entity_name, "の魔法効果アップ効果が切れた。\n");
     }
 }
 
@@ -425,24 +425,19 @@ static void apply_buff(BuffStatus* buff, int parent_id, float rate, int turns, c
     case 9:
         buff->atk_rate = rate;
         buff->atk_turns = turns;
-        echof("%s の攻撃力が %.1f 倍に上がった！ (%dターン持続)\n", entity_name, rate, turns);
-        break;
-    case 10:
-        buff->def_rate = rate;
-        buff->def_turns = turns;
-        echof("%s の防御力が %.1f 倍に上がった！ (%dターン持続)\n", entity_name, rate, turns);
+        echof_voice_parts("ナレーション", 6, entity_name, "の攻撃力が ", rate, " 倍に上がった！(", turns, "ターン持続)\n");
         break;
     case 11:
         buff->atk_rate = rate;
         buff->atk_turns = turns;
         buff->def_rate = rate;
         buff->def_turns = turns;
-        echof("%s の攻撃力と防御力が %.1f 倍に上がった！ (%dターン持続)\n", entity_name, rate, turns);
+        echof_voice_parts("ナレーション", 6, entity_name, "の攻撃力と防御力が ", rate, " 倍に上がった！(", turns, "ターン持続)\n");
         break;
     case 12:
         buff->mag_rate = rate;
         buff->mag_turns = turns;
-        echof("%s の魔法効果が %.1f 倍に上がった！ (%dターン持続)\n", entity_name, rate, turns);
+        echof_voice_parts("ナレーション", 6, entity_name, "の魔法効果が ", rate, " 倍に上がった！(", turns, "ターン持続)\n");
         break;
     }
 }
@@ -493,7 +488,7 @@ static int select_magic_phase(int* e_rest_hp, const char* e_name, int* player_re
     *player_rest_mp -= learned_skills[choice].mp_cost;
 
     if (learned_skills[choice].is_buff) {
-        echof("\n%sの%s！\n", name, learned_skills[choice].name);
+        echof_voice_parts("ナレーション", 5, "\n", name, "の", learned_skills[choice].name, "！\n");
         apply_buff(p_buff, learned_skills[choice].parent_id, learned_skills[choice].power_rate,
                    learned_skills[choice].buff_turns, name);
         return 1;
@@ -573,7 +568,7 @@ static int select_item_phase_battle(int* player_rest_mp, int max_mp) {
             *player_rest_mp = max_mp;
     }
 
-    echof("\n%s を使用した！ (HP:%d / MP:%d 回復)\n", items[choice].name, items[choice].hp_heal, items[choice].mp_heal);
+    echof_voice_parts("ナレーション", 7, "\n", items[choice].name, " を使用した！ (HP:", items[choice].hp_heal, " / MP:", items[choice].mp_heal, " 回復)\n");
     can_item[items[choice].id]--;
     return 1;
 }
@@ -597,7 +592,7 @@ static void enemy_turn_action(const EnemyData* enemy, BuffStatus* e_buff, BuffSt
 
     if (selected_skill_id > 0 && load_skill_info(selected_skill_id, &e_skill)) {
         if (e_skill.is_buff) {
-            echof("%sは %s を唱えた！\n", enemy->name, e_skill.name);
+            echof_voice_parts("ナレーション", 4, enemy->name, "は", e_skill.name, " を唱えた！\n");
             apply_buff(e_buff, e_skill.parent_id, e_skill.power_rate, e_skill.buff_turns, enemy->name);
         } else {
             random_number = rand() % 30 + 70;
@@ -606,7 +601,7 @@ static void enemy_turn_action(const EnemyData* enemy, BuffStatus* e_buff, BuffSt
             if (p_buff->def_rate > 1.0f)
                 damage = (int)(damage / p_buff->def_rate);
 
-            echof("%sは %s を放った！ %sは %d のダメージを受けた！\n", enemy->name, e_skill.name, name, damage);
+            echof_voice_parts("ナレーション", 8, enemy->name, "は ", e_skill.name, " を放った！ ", name, "は ", damage, " のダメージを受けた！\n");
             player_rest_hp -= damage;
         }
     } else {
@@ -617,7 +612,7 @@ static void enemy_turn_action(const EnemyData* enemy, BuffStatus* e_buff, BuffSt
             damage = 1;
         if (p_buff->def_rate > 1.0f)
             damage = (int)(damage / p_buff->def_rate);
-        echof("%sの攻撃！ %sは %d のダメージを受けた！\n", enemy->name, name, damage);
+        echof_voice_parts("ナレーション", 6, enemy->name, "の攻撃！ ", name, "は ", damage, " のダメージを受けた！\n");
         player_rest_hp -= damage;
     }
 }
@@ -651,7 +646,7 @@ int battle(int e_id) {
     e_rest_hp = e_hp;
 
     cls();
-    echof_voice_parts("ナレーション", 4, "======================= \n ", "%s", "が現れた!\n", "======================= \n ", enemy.name);
+    echof_voice_parts("ナレーション", 4, "======================= \n ", enemy.name, "が現れた!\n", "======================= \n ");
 
     while (e_rest_hp > 0 && player_rest_hp > 0) {
         cls();
@@ -719,7 +714,7 @@ int battle(int e_id) {
             if (e_buff.def_rate > 1.0f)
                 damage = (int)(damage / e_buff.def_rate);
 
-            echof("%sに %d ダメージを与えた！\n", enemy.name, damage);
+            echof_voice_parts("ナレーション", 4, enemy.name, "に", damage, "ダメージを与えた！\n");
             e_rest_hp -= damage;
             turn_acted = 1;
             break;
@@ -743,7 +738,7 @@ int battle(int e_id) {
                 break;
             }
             last_battle_escaped = 1;
-            echof("\n%sは逃げ出した！\n", name);
+            echof_voice_parts("ナレーション", 3, "\n", name, "は逃げ出した！\n");
             cls();
             return 0;
         }
@@ -756,21 +751,21 @@ int battle(int e_id) {
     }
 
     if (e_rest_hp <= 0) {
-        echof("\n%sを倒した！勝利！\n", enemy.name);
+        echof_voice_parts("ナレーション", 3, "\n", enemy.name, "を倒した！勝利！\n");
         player_exp += enemy.exp;
         money += enemy.gold;
-        echof("経験値 %d と %d G を獲得！\n", enemy.exp, enemy.gold);
+        echof_voice_parts("ナレーション", 5, "経験値 ", enemy.exp, " と ", enemy.gold, " G を獲得！\n");
         check_quest_kill(e_id);
         seek_level();
         auto_save(is_currently_in_map, current_active_map);
         cls();
         return 1;
     } else {
-        echof("\n%sは倒れてしまった...\n", name);
+        echof_voice_parts("ナレーション", 3, "\n", name, "は倒れてしまった...\n");
         cls();
         echof("ゲームオーバーになりました。");
         cache = (int)money / 3;
-        echof("所持金が %dG から %dG になった。", money, cache);
+        echof_voice_parts("ナレーション", 5, "所持金が ", money, "G から ", cache, "G になった。");
         money = cache;
         echof("トピック：レベル上げをしてまた挑んでみよう。");
         cls();

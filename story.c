@@ -39,7 +39,8 @@ void set_up(void) {
         printf("名前を入力してください：");
         scanf(" %1000s", name);
         wait_for_input_line();
-        echof_skip("%sでよろしいですね？", name, -1);
+        echof_skip("%s", name, -1);
+        echof_skip("でよろしいですね？", -1);
         printf("y/n：");
         scanf(" %c", &user_select);
         wait_for_input_line();
@@ -50,7 +51,8 @@ void set_up(void) {
         printf("何て呼べばいいですか：");
         scanf(" %s", call_name);
         wait_for_input_line();
-        echof_skip("%sでよろしいですね？", call_name, -1);
+        echof_skip("%s", call_name, -1);
+        echof_skip("でよろしいですね？", -1);
         printf("y/n：");
         scanf(" %c", &user_select);
         wait_for_input_line();
@@ -65,7 +67,8 @@ void set_up(void) {
             wait_for_input_line();
         } while (level_of_story < 1 || level_of_story > 3);
 
-        echof_skip("%dでよろしいですね？", level_of_story, -1);
+        echof_skip("%d", level_of_story, -1);
+        echof_skip("でよろしいですね？", -1);
         printf("y/n：");
         scanf(" %c", &user_select);
         wait_for_input_line();
