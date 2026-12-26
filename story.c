@@ -84,15 +84,15 @@ void prologue(void) {
     cls();
 
     do {
-        echof_voice_parts("母", 6, "「", call_name, "、", call_name, "　目覚めて…」", "\n");
+        echof_voice_parts("母", 4, call_name, "  ", call_name, "  目覚めて…\n");
         printf("起きる(y) / 寝る(n)：");
         scanf(" %c", &user_select);
         wait_for_input_line();
     } while (user_select != 'y' && user_select != 'Y');
 
-    echof_voice("母", "「明日は魔王討伐に旅立つのでしょ？」\n");
-    echof_voice("母", "「お母さん、あなたが心配なの…」\n");
-    echof_voice("母", "「だから、あなたと戦うわ！！」\n");
+    echof_voice("母", "明日は魔王討伐に旅立つのでしょ？\n");
+    echof_voice("母", "お母さん、あなたが心配なの…\n");
+    echof_voice("母", "だから、あなたと戦うわ！！\n");
     ap = 20;
     sum_ap = ap;
     player_max_hp = 100;
@@ -104,11 +104,11 @@ void prologue(void) {
     play_bgm("set_up.mp3");
 
     if (result == 1) {
-        echof_voice("母", "「お母さんももう衰えたわね。これで安心して送り出せるわ。明日は早"
-                          "いからもう寝なさい。」\n");
+        echof_voice("母", "お母さんももう衰えたわね。これで安心して送り出せるわ。明日は早"
+                          "いからもう寝なさい。\n");
     } else {
-        echof_voice("母", "「私も勇者と結婚したほど強いってものよ。あなたもすぐ強くなれるわ"
-                          "。\n寝る子は育つ！明日は早いからもう寝なさい」\n");
+        echof_voice("母", "私も勇者と結婚したほど強いってものよ。あなたもすぐ強くなれるわ"
+                          "。\n寝る子は育つ！明日は早いからもう寝なさい\n");
     }
 
     do {
@@ -121,7 +121,7 @@ void prologue(void) {
 int story_1(void) {
     cls();
     echof_voice_parts("母", 2, "おはよう！", call_name);
-    echof_voice("母", "「ついに旅立つ日が来たわね。これはこの村の人全員からの気持ちよ。」");
+    echof_voice("母", "ついに旅立つ日が来たわね。これはこの村の人全員からの気持ちよ。");
     play_se("get_item.mp3");
     echof_voice_parts("ナレーション", 3, "\n", "300G", "を受け取りました");
     money += 300;
@@ -131,7 +131,7 @@ int story_1(void) {
     can_weapon[1] = 1;
     echof("木の棒は装備品です。");
     do {
-        echof_voice("母", "「木の棒を装備してごらん？」");
+        echof_voice("母", "木の棒を装備してごらん？");
         change(0);
     }while (current_weapon_id != 1);
     play_se("get_item.mp3");
