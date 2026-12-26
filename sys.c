@@ -138,7 +138,7 @@ static void echof_v(const char* format, va_list args, int wait_for_input) {
 #define ECHOF_NARRATION_VOICE "ナレーション"
 
 static void echof_voice_ex(const char* voice_name, const char* format, va_list args, int wait_for_input,
-    int trailing_newline);
+    int trailing_newline, int wrap_voice_name);
 
 void echof(const char* format, ...) {
     va_list args;
@@ -148,7 +148,7 @@ void echof(const char* format, ...) {
     }
 
     va_start(args, format);
-    echof_voice_ex(ECHOF_NARRATION_VOICE, format, args, 1, 1);
+    echof_voice_ex(ECHOF_NARRATION_VOICE, format, args, 1, 1, 0);
     va_end(args);
 }
 
@@ -160,7 +160,7 @@ void echof_skip(const char* format, ...) {
     }
 
     va_start(args, format);
-    echof_voice_ex(ECHOF_NARRATION_VOICE, format, args, 0, 0);
+    echof_voice_ex(ECHOF_NARRATION_VOICE, format, args, 0, 0, 0);
     va_end(args);
 }
 
@@ -288,7 +288,7 @@ static void print_aivis_license_notice(void) {
         return;
     }
     g_aivis_license_shown = 1;
-    system(cls);
+    cls();
     printf("このゲームはAivisSpeech-EngineおよびAivisHubのモデルを使用しております。\n");
     printf("ライセンス詳細は添付のライセンス文書をご確認ください。\n");
     printf("\n\nゲーム起動中です。しばらくお待ちください...");
@@ -559,6 +559,76 @@ static int run_cmd_with_loading_typewriter(const char* cmd, const char* log_path
 }
 #endif
 
+/* Returns min consecutive run length to strip (1 = always strip, 3 = strip 3+, 0 = keep). */
+static int get_decoration_min_run(wchar_t ch) {
+    switch ((unsigned int)ch) {
+    case 0x300C: /* 「 */
+    case 0x300D: /* 」 */
+    case 0x300E: /* 『 */
+    case 0x300F: /* 』 */
+    case '|':
+    case '_':
+    case '~':
+    case 0xFF5C: /* ｜ */
+    case 0x2015: /* ― */
+    case 0x2500: /* ─ */
+    case 0x2501: /* ━ */
+    case 0x301C: /* wave dash */
+    case 0xFF5E: /* ～ */
+    case 0x2026: /* … */
+    case 0x30FB: /* ・ */
+        return 1;
+    case '=':
+    case '-':
+    case '+':
+    case '*':
+    case '/':
+    case ',':
+    case '.':
+    case 0xFF1D: /* ＝ */
+    case 0xFF0D: /* － */
+    case 0xFF0B: /* ＋ */
+    case 0xFF0A: /* ＊ */
+    case 0xFF0F: /* ／ */
+    case 0x3001: /* 、 */
+    case 0x3002: /* 。 */
+    case 0xFF0C: /* ， */
+    case 0xFF0E: /* ． */
+        return 3;
+    default:
+        return 0;
+    }
+}
+
+static void strip_repeated_decorations(wchar_t* wstr) {
+    size_t read_idx = 0;
+    size_t write_idx = 0;
+    size_t k;
+
+    if (wstr == NULL) {
+        return;
+    }
+
+    while (wstr[read_idx] != L'\0') {
+        wchar_t ch = wstr[read_idx];
+        size_t run_len = 1;
+        int min_run;
+        while (wstr[read_idx + run_len] == ch) {
+            run_len++;
+        }
+        min_run = get_decoration_min_run(ch);
+        if (min_run > 0 && run_len >= (size_t)min_run) {
+            read_idx += run_len;
+            continue;
+        }
+        for (k = 0; k < run_len; k++) {
+            wstr[write_idx++] = ch;
+        }
+        read_idx += run_len;
+    }
+    wstr[write_idx] = L'\0';
+}
+
 static int prepare_aivis_wav(const NamedVoice* voice, const char* text, char* out_wav_path, size_t out_size) {
     int speaker_id;
     char clean_text[1024] = { 0 };
@@ -616,6 +686,11 @@ static int prepare_aivis_wav(const NamedVoice* voice, const char* text, char* ou
         return -1;
     }
     MultiByteToWideChar(932, 0, clean_text, -1, wstr, wlen);
+    strip_repeated_decorations(wstr);
+    if (wstr[0] == L'\0') {
+        free(wstr);
+        return 0;
+    }
     u8len = WideCharToMultiByte(CP_UTF8, 0, wstr, -1, NULL, 0, NULL, NULL);
     u8str = (char*)malloc((size_t)u8len);
     if (u8str == NULL) {
@@ -681,12 +756,68 @@ static void emit_one_char(const unsigned char** pp) {
     *pp = p;
 }
 
+static DWORD get_wav_duration_ms(const char* wav_path) {
+    FILE* fp;
+    unsigned char hdr[12];
+    unsigned char chdr[8];
+    unsigned char fmt[16];
+    unsigned long byte_rate = 0;
+    unsigned long data_size = 0;
+    unsigned long chunk_size;
+
+    if (wav_path == NULL || wav_path[0] == '\0') {
+        return 0;
+    }
+    fp = fopen(wav_path, "rb");
+    if (fp == NULL) {
+        return 0;
+    }
+    if (fread(hdr, 1, 12, fp) != 12 || memcmp(hdr, "RIFF", 4) != 0 || memcmp(hdr + 8, "WAVE", 4) != 0) {
+        fclose(fp);
+        return 0;
+    }
+    while (fread(chdr, 1, 8, fp) == 8) {
+        chunk_size = (unsigned long)chdr[4]
+            | ((unsigned long)chdr[5] << 8)
+            | ((unsigned long)chdr[6] << 16)
+            | ((unsigned long)chdr[7] << 24);
+        if (memcmp(chdr, "fmt ", 4) == 0 && chunk_size >= 16) {
+            if (fread(fmt, 1, 16, fp) != 16) {
+                break;
+            }
+            byte_rate = (unsigned long)fmt[8]
+                | ((unsigned long)fmt[9] << 8)
+                | ((unsigned long)fmt[10] << 16)
+                | ((unsigned long)fmt[11] << 24);
+            if (chunk_size > 16) {
+                fseek(fp, (long)(chunk_size - 16), SEEK_CUR);
+            }
+        }
+        else if (memcmp(chdr, "data", 4) == 0) {
+            data_size = chunk_size;
+            break;
+        }
+        else {
+            fseek(fp, (long)chunk_size, SEEK_CUR);
+        }
+        if (chunk_size & 1UL) {
+            fseek(fp, 1L, SEEK_CUR);
+        }
+    }
+    fclose(fp);
+    if (byte_rate == 0 || data_size == 0) {
+        return 0;
+    }
+    return (DWORD)(((double)data_size * 1000.0) / (double)byte_rate);
+}
+
 static void play_and_typewriter_sync(const char* text, char wav_paths[][MAX_PATH], int wav_count,
     int trailing_newline) {
     const unsigned char* p = (const unsigned char*)text;
     DWORD now;
     DWORD next_char_tick = 0;
     DWORD cur_wav_play_tick = 0;
+    DWORD cur_wav_duration_ms = 0;
     int cur_wav = 0;
     int wav_playing = 0;
     int text_started = 0;
@@ -700,6 +831,7 @@ static void play_and_typewriter_sync(const char* text, char wav_paths[][MAX_PATH
         if (PlaySoundA(wav_paths[cur_wav], NULL, SND_FILENAME | SND_ASYNC)) {
             wav_playing = 1;
             cur_wav_play_tick = GetTickCount();
+            cur_wav_duration_ms = get_wav_duration_ms(wav_paths[cur_wav]);
             cur_wav++;
             break;
         }
@@ -749,13 +881,14 @@ static void play_and_typewriter_sync(const char* text, char wav_paths[][MAX_PATH
             next_char_tick = now + 100;
         }
 
-        if (wav_playing && (now - cur_wav_play_tick) >= 15) {
+        if (wav_playing && (now - cur_wav_play_tick) >= (cur_wav_duration_ms > 15 ? cur_wav_duration_ms : 15)) {
             if (PlaySoundA(NULL, NULL, SND_NOSTOP) != 0) {
                 wav_playing = 0;
                 while (cur_wav < wav_count) {
                     if (PlaySoundA(wav_paths[cur_wav], NULL, SND_FILENAME | SND_ASYNC)) {
                         wav_playing = 1;
                         cur_wav_play_tick = GetTickCount();
+                        cur_wav_duration_ms = get_wav_duration_ms(wav_paths[cur_wav]);
                         cur_wav++;
                         break;
                     }
@@ -793,8 +926,33 @@ static void append_part(char parts[][256], int* count, const char* text) {
     (*count)++;
 }
 
+static void format_voice_display_buffer(const char* voice_name, char* buffer, size_t buffer_size) {
+    char content[1024];
+    size_t len;
+    int has_newline = 0;
+
+    if (voice_name == NULL || voice_name[0] == '\0' || buffer == NULL || buffer_size == 0) {
+        return;
+    }
+    if (strcmp(voice_name, ECHOF_NARRATION_VOICE) == 0) {
+        return;
+    }
+
+    snprintf(content, sizeof(content), "%s", buffer);
+    len = strlen(content);
+    while (len > 0 && (content[len - 1] == '\n' || content[len - 1] == '\r')) {
+        if (content[len - 1] == '\n') {
+            has_newline = 1;
+        }
+        content[len - 1] = '\0';
+        len--;
+    }
+
+    snprintf(buffer, buffer_size, "%s\x81\x75%s\x81\x76%s", voice_name, content, has_newline ? "\n" : "");
+}
+
 static void echof_voice_ex(const char* voice_name, const char* format, va_list args, int wait_for_input,
-    int trailing_newline) {
+    int trailing_newline, int wrap_voice_name) {
     const NamedVoice* voice;
     char buffer[1024] = { 0 };
     char parts[16][256] = { 0 };
@@ -827,6 +985,9 @@ static void echof_voice_ex(const char* voice_name, const char* format, va_list a
     va_copy(args_copy, args);
     vsnprintf(buffer, sizeof(buffer), format, args_copy);
     va_end(args_copy);
+    if (wrap_voice_name) {
+        format_voice_display_buffer(voice_name, buffer, sizeof(buffer));
+    }
 
     va_copy(args_copy, args);
     p = format;
@@ -896,7 +1057,7 @@ void echof_voice(const char* voice_name, const char* format, ...) {
     va_list args;
 
     va_start(args, format);
-    echof_voice_ex(voice_name, format, args, 1, 1);
+    echof_voice_ex(voice_name, format, args, 1, 1, 1);
     va_end(args);
 }
 
@@ -929,6 +1090,7 @@ void echof_voice_parts(const char* voice_name, int part_count, ...) {
         strncat(buffer, parts[i], sizeof(buffer) - strlen(buffer) - 1);
     }
     va_end(args);
+    format_voice_display_buffer(voice_name, buffer, sizeof(buffer));
 
     if (voice != NULL) {
         for (i = 0; i < part_count; i++) {
